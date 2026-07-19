@@ -1,0 +1,13 @@
+.venv312/
+backend/.venv/
+backend/__pycache__/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+**/uploads/*
+**/outputs/*
+frontend-backup/
+.DS_Store
+*.local
+*.log
