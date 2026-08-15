@@ -1,7 +1,10 @@
+﻿import { useEffect, useRef } from "react";
+import gsap from "gsap";
 import { VIDEO_MODES } from "../../config/editorConfig";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useEditor } from "../../state/EditorContext";
 import Icon from "../common/Icon";
+import HeroOrb from "./HeroOrb";
 
 const MODE_DETAILS = {
   short: {
@@ -96,13 +99,30 @@ function ModePreview({ mode }) {
     </div>
   );
 }
-
 function ModeCard({ modeId, onSelect }) {
   const mode = VIDEO_MODES[modeId];
   const details = MODE_DETAILS[modeId];
 
   return (
-    <article className={`mode-card mode-card--${mode.accent}`}>
+    <article
+      className={`mode-card mode-card--${mode.accent}`}
+      onPointerMove={(event) => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        event.currentTarget.style.setProperty("--mode-tilt-x", `${y * -2.4}deg`);
+        event.currentTarget.style.setProperty("--mode-tilt-y", `${x * 3.2}deg`);
+        event.currentTarget.style.setProperty("--mode-light-x", `${(x + 0.5) * 100}%`);
+        event.currentTarget.style.setProperty("--mode-light-y", `${(y + 0.5) * 100}%`);
+      }}
+      onPointerLeave={(event) => {
+        event.currentTarget.style.removeProperty("--mode-tilt-x");
+        event.currentTarget.style.removeProperty("--mode-tilt-y");
+        event.currentTarget.style.removeProperty("--mode-light-x");
+        event.currentTarget.style.removeProperty("--mode-light-y");
+      }}
+    >
       <div className="mode-card__top">
         <ModePreview mode={mode} />
 
@@ -185,43 +205,111 @@ function ModeCard({ modeId, onSelect }) {
 export default function ModeSelectionScreen() {
   const { actions } = useEditor();
   const health = useBackendHealth();
+  const screenRef = useRef(null);
+
+  useEffect(() => {
+    const screen = screenRef.current;
+    if (!screen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
+
+    const context = gsap.context(() => {
+      const timeline = gsap.timeline({ defaults: { ease: "power3.out" } });
+      timeline
+        .from(".mode-hero__eyebrow", { autoAlpha: 0, y: 18, duration: 0.45 })
+        .from(".mode-hero h1", { autoAlpha: 0, y: 42, duration: 0.72 }, "-=0.2")
+        .from(".mode-hero__copy > p, .mode-hero__status", {
+          autoAlpha: 0,
+          y: 24,
+          stagger: 0.09,
+          duration: 0.55,
+        }, "-=0.38")
+        .from(".mode-hero__orb", { autoAlpha: 0, scale: 0.78, rotate: -7, duration: 1.05 }, 0.12)
+        .from(".mode-card", {
+          autoAlpha: 0,
+          y: 70,
+          rotateX: 7,
+          stagger: 0.14,
+          duration: 0.86,
+          clearProps: "transform",
+        }, 0.58)
+        .from(".voiceover-promo, .mode-comparison", {
+          autoAlpha: 0,
+          y: 45,
+          stagger: 0.12,
+          duration: 0.72,
+        }, 0.92);
+    }, screen);
+
+    return () => context.revert();
+  }, []);
 
   return (
-    <main className="mode-screen">
+    <main className="mode-screen" ref={screenRef}>
       <section className="mode-hero">
-        <span className="mode-hero__eyebrow">
-          <Icon name="sparkle" size={16} />
-          CHOOSE YOUR WORKSPACE
-        </span>
-        <h1>What type of video are you creating?</h1>
-        <p>
-          Your choice changes the canvas, presets, recommended pacing,
-          captions and rendering defaults. You can return here at any time.
-        </p>
+        <div className="mode-hero__copy">
+          <span className="mode-hero__eyebrow">
+            <Icon name="sparkle" size={16} />
+            CHOOSE YOUR WORKSPACE
+          </span>
+          <h1>What type of video are you creating?</h1>
+          <p>
+            Your choice changes the canvas, presets, recommended pacing,
+            captions and rendering defaults. You can return here at any time.
+          </p>
 
-        <div className="mode-hero__status">
-          <span className={`status-light status-light--${health.status}`} />
-          {health.status === "online" && (
-            <>
-              Backend is ready
-              {health.details?.ffmpeg && <small>FFmpeg connected</small>}
-            </>
-          )}
-          {health.status === "checking" && "Checking local backend…"}
-          {health.status === "offline" && (
-            <>
-              Backend is offline
-              <button type="button" onClick={health.check}>
-                Check again
-              </button>
-            </>
-          )}
+          <div className="mode-hero__status">
+            <span className={`status-light status-light--${health.status}`} />
+            {health.status === "online" && (
+              <>
+                Backend is ready
+                {health.details?.ffmpeg && <small>FFmpeg connected</small>}
+              </>
+            )}
+            {health.status === "checking" && "Checking local backend…"}
+            {health.status === "offline" && (
+              <>
+                Backend is offline
+                <button type="button" onClick={health.check}>
+                  Check again
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mode-hero__orb">
+          <div className="hero-orb__aura" />
+          <HeroOrb />
         </div>
       </section>
 
       <section className="mode-grid" aria-label="Video format choices">
         <ModeCard modeId="short" onSelect={actions.selectMode} />
         <ModeCard modeId="long" onSelect={actions.selectMode} />
+      </section>
+
+      <section className="voiceover-promo">
+        <div className="voiceover-promo__icon">
+          <Icon name="audio" size={22} />
+        </div>
+        <div className="voiceover-promo__copy">
+          <span>NO NARRATION YET?</span>
+          <h3>Generate an AI voiceover first</h3>
+          <p>
+            Write your script, pick a voice and accent, mark where it should
+            pause or change tone - then bring the finished narration straight
+            into either editor below.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="voiceover-promo__button"
+          onClick={actions.enterVoiceoverStudio}
+        >
+          Open Voiceover Studio
+          <Icon name="arrowRight" size={16} />
+        </button>
       </section>
 
       <section className="mode-comparison">
@@ -273,3 +361,4 @@ export default function ModeSelectionScreen() {
     </main>
   );
 }
+

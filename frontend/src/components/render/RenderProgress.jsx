@@ -3,15 +3,23 @@ import { formatClock } from "../../utils/formatters";
 import Button from "../common/Button";
 import Icon from "../common/Icon";
 
-function stageIndexFor(stageId) {
-  const index = RENDER_STAGES.findIndex((stage) => stage.id === stageId);
-  return index === -1 ? 0 : index;
+function stageIndexAt(elapsedSeconds) {
+  let currentIndex = 0;
+
+  RENDER_STAGES.forEach((stage, index) => {
+    if (elapsedSeconds >= stage.startsAt) currentIndex = index;
+  });
+
+  return currentIndex;
 }
 
 export default function RenderProgress({ render, onCancel }) {
-  const currentStageIndex = stageIndexFor(render.stageId);
+  const currentStageIndex = stageIndexAt(render.elapsedSeconds);
   const currentStage = RENDER_STAGES[currentStageIndex];
-  const progress = Math.min(100, Math.max(0, Math.round(render.progress || 0)));
+  const progress = Math.min(
+    96,
+    Math.round(5 + 92 * (1 - Math.exp(-render.elapsedSeconds / 85)))
+  );
 
   return (
     <section className="render-progress">
@@ -27,7 +35,7 @@ export default function RenderProgress({ render, onCancel }) {
       <div className="render-progress__title">
         <span>RENDERING LOCALLY</span>
         <h2>{currentStage.label}</h2>
-        <p>{render.message || currentStage.description}</p>
+        <p>{currentStage.description}</p>
       </div>
 
       <div className="render-progress__bar">

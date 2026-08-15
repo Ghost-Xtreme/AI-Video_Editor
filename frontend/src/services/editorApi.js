@@ -1,5 +1,4 @@
 import { API_URL } from "../config/editorConfig";
-import { getStoredAppPassword } from "./appPassword";
 
 export class EditorApiError extends Error {
   constructor(message, options = {}) {
@@ -53,23 +52,9 @@ async function parseErrorResponse(response) {
   }
 }
 
-function withPasswordHeader(options) {
-  const password = getStoredAppPassword();
-
-  if (!password) return options;
-
-  return {
-    ...options,
-    headers: {
-      ...(options?.headers || {}),
-      "X-App-Password": password,
-    },
-  };
-}
-
 async function fetchWithConnectionMessage(url, options) {
   try {
-    return await fetch(url, withPasswordHeader(options));
+    return await fetch(url, options);
   } catch (error) {
     if (error?.name === "AbortError") throw error;
 
@@ -134,54 +119,42 @@ export async function getCommandExamples(signal) {
   return response.json();
 }
 
-export async function submitRenderJob({ video, voiceover, command, signal }) {
+export async function renderVideo({
+  videos,
+  voiceover,
+  timelineAssets = [],
+  command,
+  signal,
+}) {
   const formData = new FormData();
-  formData.append("video", video);
+  for (const video of videos) {
+    formData.append("videos", video);
+  }
   formData.append("voiceover", voiceover);
   formData.append("command", command);
-
-  const response = await fetchWithConnectionMessage(`${API_URL}/jobs`, {
-    method: "POST",
-    body: formData,
-    signal,
-  });
-
-  if (!response.ok) {
-    const error = await parseErrorResponse(response);
-    throw new EditorApiError(error.message, {
-      status: response.status,
-      details: error.details,
-    });
+  for (const asset of timelineAssets) {
+    formData.append("timeline_assets", asset.file);
   }
-
-  return response.json();
-}
-
-export async function getRenderJobStatus(jobId, signal) {
-  const response = await fetchWithConnectionMessage(
-    `${API_URL}/jobs/${jobId}`,
-    {
-      method: "GET",
-      signal,
-    }
+  formData.append(
+    "timeline_plan",
+    JSON.stringify(
+      timelineAssets.map((asset, assetIndex) => ({
+        asset_index: assetIndex,
+        start: Number(asset.start) || 0,
+        duration: Number(asset.duration) || 3,
+        position: asset.position || "center",
+        width_percent: Number(asset.widthPercent) || 45,
+        opacity: Number(asset.opacity) || 1,
+        instruction: String(asset.instruction || ""),
+      }))
+    )
   );
 
-  if (!response.ok) {
-    const error = await parseErrorResponse(response);
-    throw new EditorApiError(error.message, {
-      status: response.status,
-      details: error.details,
-    });
-  }
-
-  return response.json();
-}
-
-export async function fetchRenderJobResult(jobId, signal) {
   const response = await fetchWithConnectionMessage(
-    `${API_URL}/jobs/${jobId}/result`,
+    `${API_URL}/render-with-captions`,
     {
-      method: "GET",
+      method: "POST",
+      body: formData,
       signal,
     }
   );
@@ -214,14 +187,6 @@ export async function fetchRenderJobResult(jobId, signal) {
     size: blob.size,
     contentDisposition: response.headers.get("content-disposition"),
   };
-}
-
-export async function cancelRenderJob(jobId) {
-  try {
-    await fetch(`${API_URL}/jobs/${jobId}`, withPasswordHeader({ method: "DELETE" }));
-  } catch {
-    // Best-effort: the job may already be finished or the backend unreachable.
-  }
 }
 
 export async function transcribeVoiceover({ voiceover, signal }) {

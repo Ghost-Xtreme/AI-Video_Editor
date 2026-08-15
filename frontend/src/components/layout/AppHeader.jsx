@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { APP_VERSION, VIDEO_MODES } from "../../config/editorConfig";
 import { useBackendHealth } from "../../hooks/useBackendHealth";
 import { useEditor } from "../../state/EditorContext";
+import { logout } from "../../services/authApi";
 import Icon from "../common/Icon";
 
 function BackendStatus({ health }) {
@@ -25,7 +27,58 @@ function BackendStatus({ health }) {
   );
 }
 
-export default function AppHeader() {
+function AccountMenu({ user, onLoggedOut }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  async function handleLogout() {
+    setOpen(false);
+    try {
+      await logout();
+    } finally {
+      onLoggedOut();
+    }
+  }
+
+  return (
+    <div className="account-menu" ref={menuRef}>
+      <button
+        className="header-action"
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="account-menu__avatar">
+          {user.display_name?.[0]?.toUpperCase() || "?"}
+        </span>
+        <span>{user.display_name}</span>
+        <Icon name="chevronDown" size={14} />
+      </button>
+
+      {open && (
+        <div className="account-menu__panel">
+          <span className="account-menu__email">{user.email}</span>
+          <button type="button" onClick={handleLogout}>
+            <Icon name="arrowLeft" size={14} />
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AppHeader({ onBackToLanding, authUser, onLoggedOut }) {
   const { state, actions } = useEditor();
   const health = useBackendHealth();
   const mode = state.mode ? VIDEO_MODES[state.mode] : null;
@@ -33,6 +86,17 @@ export default function AppHeader() {
   return (
     <header className="app-header">
       <div className="app-header__left">
+        {state.screen === "mode" && onBackToLanding && (
+          <button
+            className="header-action"
+            type="button"
+            onClick={onBackToLanding}
+          >
+            <Icon name="arrowLeft" size={16} />
+            <span>Home</span>
+          </button>
+        )}
+
         {state.screen === "editor" && (
           <button
             className="app-header__menu"
@@ -48,15 +112,17 @@ export default function AppHeader() {
           className="brand"
           type="button"
           onClick={() => {
-            if (state.screen === "editor") actions.returnToMode();
+            if (state.screen === "editor" || state.screen === "voiceover-studio") {
+              actions.returnToMode();
+            }
           }}
         >
           <span className="brand__mark">
             <Icon name="play" size={19} />
           </span>
           <span className="brand__copy">
-            <strong>AI Video Editor</strong>
-            <small>Studio {APP_VERSION}</small>
+            <strong>AYNX</strong>
+            <small>Video Editing AI · {APP_VERSION}</small>
           </span>
         </button>
 
@@ -96,6 +162,8 @@ export default function AppHeader() {
             </button>
           </>
         )}
+
+        {authUser && <AccountMenu user={authUser} onLoggedOut={onLoggedOut} />}
       </div>
     </header>
   );

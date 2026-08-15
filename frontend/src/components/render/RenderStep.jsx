@@ -57,11 +57,13 @@ export default function RenderStep({ onRender, onCancel }) {
               <Icon name="video" size={17} />
               <span>
                 <small>VIDEO</small>
-                <strong title={state.files.video?.name}>
-                  {truncateMiddle(state.files.video?.name || "Missing", 30)}
+                <strong title={state.files.videos.map((file) => file.name).join(", ")}>
+                  {state.files.videos.length
+                    ? `${state.files.videos.length} clip${state.files.videos.length === 1 ? "" : "s"}: ${truncateMiddle(state.files.videos[0].name, 20)}`
+                    : "Missing"}
                 </strong>
               </span>
-              <small>{formatBytes(state.files.video?.size)}</small>
+              <small>{formatBytes(state.files.videos.reduce((total, file) => total + file.size, 0))}</small>
             </div>
             <div>
               <Icon name="audio" size={17} />
@@ -74,6 +76,13 @@ export default function RenderStep({ onRender, onCancel }) {
               <small>{formatBytes(state.files.voiceover?.size)}</small>
             </div>
           </div>
+
+          {state.files.timelineAssets.length > 0 && (
+            <div className="render-source-card__timeline-count">
+              <Icon name="camera" size={16} />
+              {state.files.timelineAssets.length} timed image/video asset{state.files.timelineAssets.length === 1 ? "" : "s"}
+            </div>
+          )}
 
           <div className="render-source-card__checklist">
             <p><Icon name="check" size={15} /> Required media selected</p>
@@ -88,7 +97,7 @@ export default function RenderStep({ onRender, onCancel }) {
           <span className="render-launch-card__icon"><Icon name="render" size={27} /></span>
           <span>
             <h2>Ready to create your video?</h2>
-            <p>The browser will upload both files to your local backend and wait for the finished MP4.</p>
+            <p>The browser will upload all source clips, voiceover and timed media to your local backend, then wait for the finished MP4.</p>
           </span>
         </div>
         <Button type="button" size="large" icon="sparkle" onClick={onRender}>

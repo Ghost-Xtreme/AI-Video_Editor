@@ -9,6 +9,7 @@ export default function FileDropzone({
   file,
   error,
   onSelect,
+  multiple = false,
 }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -18,15 +19,16 @@ export default function FileDropzone({
     inputRef.current?.click();
   }
 
-  function receiveFile(nextFile) {
-    if (!nextFile) return;
-    onSelect(nextFile);
+  function receiveFiles(fileList) {
+    const received = Array.from(fileList || []);
+    if (!received.length) return;
+    onSelect(multiple ? received : received[0]);
   }
 
   function handleDrop(event) {
     event.preventDefault();
     setDragging(false);
-    receiveFile(event.dataTransfer.files?.[0]);
+    receiveFiles(event.dataTransfer.files);
   }
 
   return (
@@ -51,7 +53,11 @@ export default function FileDropzone({
         className="visually-hidden"
         type="file"
         accept={acceptStringForType(type)}
-        onChange={(event) => receiveFile(event.target.files?.[0])}
+        multiple={multiple}
+        onChange={(event) => {
+          receiveFiles(event.target.files);
+          event.target.value = "";
+        }}
       />
 
       <span className={`dropzone__icon dropzone__icon--${type}`}>
@@ -66,11 +72,17 @@ export default function FileDropzone({
 
       <button className="dropzone__button" type="button" onClick={chooseFile}>
         <Icon name="folder" size={18} />
-        {file ? "Replace file" : "Browse files"}
+        {multiple
+          ? file
+            ? "Add more videos"
+            : "Choose one or more videos"
+          : file
+            ? "Replace file"
+            : "Browse files"}
       </button>
 
       <span className="dropzone__hint">
-        or drag and drop your {isVideo ? "video" : "voiceover"} here
+        or drag and drop your {isVideo ? (multiple ? "videos" : "video") : "voiceover"} here
       </span>
 
       {error && (

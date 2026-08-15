@@ -1,6 +1,11 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+export const API_URL = "http://127.0.0.1:8000";
 
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "3.1.0";
+
+export const SUPPORTED_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp"];
+
+export const MAX_SOURCE_VIDEOS = 20;
+export const MAX_TIMELINE_ASSETS = 20;
 
 export const VIDEO_MODES = {
   short: {
@@ -220,31 +225,37 @@ export const RENDER_STAGES = [
     id: "uploading",
     label: "Uploading media",
     description: "Sending the selected files to the local backend",
-  },
-  {
-    id: "trimming",
-    label: "Trimming clip",
-    description: "Cutting the requested start offset",
+    startsAt: 0,
   },
   {
     id: "transcribing",
     label: "Understanding voiceover",
     description: "Whisper is generating text and word timestamps",
+    startsAt: 4,
+  },
+  {
+    id: "planning",
+    label: "Building edit timeline",
+    description: "Converting instructions into cuts, captions and motion",
+    startsAt: 15,
   },
   {
     id: "cutting",
     label: "Applying cuts",
     description: "Removing pauses and rebuilding synchronized media",
+    startsAt: 25,
   },
   {
     id: "rendering",
     label: "Rendering effects",
     description: "Applying formatting, zooms, captions and encoding",
+    startsAt: 40,
   },
   {
     id: "finalizing",
     label: "Finalizing output",
     description: "Preparing the downloadable MP4 file",
+    startsAt: 90,
   },
 ];
 

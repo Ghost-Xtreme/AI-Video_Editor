@@ -10,8 +10,6 @@ const EXAMPLE_COMMANDS = [
   "Keep the story easy to follow and emphasize exciting narration moments.",
   "Use a clean professional style and avoid overly strong movement.",
   "Create maximum retention editing for gaming with dramatic pacing.",
-  "Skip the first 4 seconds, fade in and out, and boost the volume.",
-  "Speed up 1.5x speed and make it a 4:5 portrait video.",
 ];
 
 export default function CommandSettings() {
@@ -23,8 +21,9 @@ export default function CommandSettings() {
         settings: state.settings,
         customCommand: state.customCommand,
         selectedPreset,
+        timelineAssets: state.files.timelineAssets,
       }),
-    [state.mode, state.settings, state.customCommand, selectedPreset]
+    [state.mode, state.settings, state.customCommand, state.files.timelineAssets, selectedPreset]
   );
   const capabilities = describeCommandCapabilities();
 
@@ -73,7 +72,7 @@ export default function CommandSettings() {
         >
           <div className="generated-command">
             <header>
-              <span><Icon name="command" size={16} /> POST /jobs</span>
+              <span><Icon name="command" size={16} /> POST /render-with-captions</span>
               <Button type="button" size="small" variant="ghost" icon="copy" onClick={copyCommand}>
                 Copy
               </Button>

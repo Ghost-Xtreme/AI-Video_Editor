@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { getPresetById } from "../data/editingPresets";
-import {
-  cancelRenderJob,
-  fetchRenderJobResult,
-  getRenderJobStatus,
-  submitRenderJob,
-} from "../services/editorApi";
+import { renderVideo } from "../services/editorApi";
 import { useEditor } from "../state/EditorContext";
 import { buildEditingCommand } from "../utils/commandBuilder";
 import { makeJobName } from "../utils/formatters";
 import { validateEditorFiles } from "../utils/fileValidation";
-
-const POLL_INTERVAL_MS = 800;
 
 function createJobId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -21,23 +14,11 @@ function createJobId() {
   return `job-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(resolve, ms);
-
-    signal?.addEventListener("abort", () => {
-      clearTimeout(timeoutId);
-      reject(new DOMException("Aborted", "AbortError"));
-    });
-  });
-}
-
 export function useRenderController() {
   const { state, actions } = useEditor();
   const abortControllerRef = useRef(null);
   const timerRef = useRef(null);
   const resultUrlsRef = useRef(new Set());
-  const jobIdRef = useRef(null);
 
   useEffect(() => {
     if (state.render.status === "rendering") {
@@ -71,7 +52,7 @@ export function useRenderController() {
     if (state.render.status === "rendering") return;
 
     const validation = validateEditorFiles(
-      state.files.video,
+      state.files.videos,
       state.files.voiceover
     );
 
@@ -90,57 +71,27 @@ export function useRenderController() {
       settings: state.settings,
       customCommand: state.customCommand,
       selectedPreset,
+      timelineAssets: state.files.timelineAssets,
     });
 
     abortControllerRef.current?.abort();
     abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
     actions.startRender(command);
 
     try {
-      const { job_id: jobId } = await submitRenderJob({
-        video: state.files.video,
+      const result = await renderVideo({
+        videos: state.files.videos,
         voiceover: state.files.voiceover,
+        timelineAssets: state.files.timelineAssets,
         command,
-        signal,
+        signal: abortControllerRef.current.signal,
       });
-      jobIdRef.current = jobId;
-
-      let status = null;
-
-      while (true) {
-        status = await getRenderJobStatus(jobId, signal);
-
-        actions.updateRenderProgress({
-          progress: status.progress,
-          stageId: status.status,
-          message: status.message,
-        });
-
-        if (["done", "failed", "cancelled"].includes(status.status)) {
-          break;
-        }
-
-        await sleep(POLL_INTERVAL_MS, signal);
-      }
-
-      if (status.status === "cancelled") {
-        actions.cancelRender();
-        return;
-      }
-
-      if (status.status === "failed") {
-        actions.failRender(status.error || status.message || "Rendering failed.");
-        return;
-      }
-
-      const result = await fetchRenderJobResult(jobId, signal);
       const resultUrl = URL.createObjectURL(result.blob);
       resultUrlsRef.current.add(resultUrl);
 
       actions.completeRender({
         id: createJobId(),
-        name: makeJobName(state.mode, state.files.video.name),
+        name: makeJobName(state.mode, state.files.videos[0].name),
         resultUrl,
         resultSize: result.size,
       });
@@ -153,15 +104,10 @@ export function useRenderController() {
       actions.failRender(error.message || "Unknown rendering error.");
     } finally {
       abortControllerRef.current = null;
-      jobIdRef.current = null;
     }
   }, [state, actions]);
 
   const cancel = useCallback(() => {
-    if (jobIdRef.current) {
-      cancelRenderJob(jobIdRef.current);
-    }
-
     abortControllerRef.current?.abort();
   }, []);
 

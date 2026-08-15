@@ -14,8 +14,9 @@ export default function CommandPreview() {
         settings: state.settings,
         customCommand: state.customCommand,
         selectedPreset,
+        timelineAssets: state.files.timelineAssets,
       }),
-    [state.mode, state.settings, state.customCommand, selectedPreset]
+    [state.mode, state.settings, state.customCommand, state.files.timelineAssets, selectedPreset]
   );
   const summary = useMemo(
     () => buildCommandSummary({ mode: state.mode, settings: state.settings }),
@@ -34,7 +35,7 @@ export default function CommandPreview() {
         <div>
           <span className="section-eyebrow">EDIT PLAN</span>
           <h2>Generated editing command</h2>
-          <p>This complete instruction will be sent with your two media files.</p>
+          <p>This instruction is sent with your source clips, voiceover and timed media plan.</p>
         </div>
         <Button type="button" size="small" variant="ghost" icon={copied ? "check" : "copy"} onClick={copy}>
           {copied ? "Copied" : "Copy command"}

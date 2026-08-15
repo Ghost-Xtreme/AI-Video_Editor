@@ -7,7 +7,7 @@ const STEPS = [
     id: "upload",
     number: 1,
     label: "Upload media",
-    description: "Video and voiceover",
+    description: "Videos and voiceover",
     icon: "upload",
   },
   {
@@ -21,7 +21,7 @@ const STEPS = [
     id: "customize",
     number: 3,
     label: "Customize",
-    description: "Captions, cuts and motion",
+    description: "Media, captions and pacing",
     icon: "settings",
   },
   {
@@ -127,8 +127,18 @@ export default function EditorSidebar() {
             <span>
               <small>Video</small>
               <strong>
-                {state.files.video?.name || "Not selected"}
+                {state.files.videos.length
+                  ? `${state.files.videos.length} clip${state.files.videos.length === 1 ? "" : "s"}`
+                  : "Not selected"}
               </strong>
+            </span>
+          </div>
+
+          <div className="sidebar-summary__row">
+            <Icon name="camera" size={16} />
+            <span>
+              <small>Timeline media</small>
+              <strong>{state.files.timelineAssets.length} timed asset{state.files.timelineAssets.length === 1 ? "" : "s"}</strong>
             </span>
           </div>
 

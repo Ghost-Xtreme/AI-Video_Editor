@@ -9,8 +9,8 @@ export default function ResultStep() {
   const { state, actions } = useEditor();
   const mode = VIDEO_MODES[state.mode];
   const downloadName = useMemo(
-    () => safeDownloadName(state.mode, state.files.video?.name),
-    [state.mode, state.files.video]
+    () => safeDownloadName(state.mode, state.files.videos[0]?.name),
+    [state.mode, state.files.videos]
   );
 
   return (
@@ -68,6 +68,7 @@ export default function ResultStep() {
             <p><Icon name={state.settings.cuts.enabled ? "check" : "close"} size={14} /> Smart jump cuts</p>
             <p><Icon name={state.settings.motion.zoomsEnabled ? "check" : "close"} size={14} /> Punch zooms</p>
             <p><Icon name={state.settings.canvas.blurredBackground ? "check" : "close"} size={14} /> Blurred background</p>
+            <p><Icon name={state.files.timelineAssets.length ? "check" : "close"} size={14} /> {state.files.timelineAssets.length} timed media asset{state.files.timelineAssets.length === 1 ? "" : "s"}</p>
           </div>
         </aside>
       </div>

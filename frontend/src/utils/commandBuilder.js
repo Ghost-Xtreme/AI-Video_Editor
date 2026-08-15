@@ -89,6 +89,7 @@ export function buildEditingCommand({
   settings,
   customCommand,
   selectedPreset,
+  timelineAssets = [],
 }) {
   const modeConfiguration = VIDEO_MODES[mode];
 
@@ -106,6 +107,9 @@ export function buildEditingCommand({
     buildDurationInstruction(settings.output),
     selectedPreset?.customCommand || "",
     normalizeSentence(customCommand),
+    timelineAssets.length
+      ? `Place ${timelineAssets.length} uploaded timeline media asset${timelineAssets.length === 1 ? "" : "s"} at the exact configured times and follow each asset instruction.`
+      : "",
   ];
 
   return instructions.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
@@ -194,16 +198,6 @@ export function describeCommandCapabilities() {
         "Gentle movement",
         "Balanced punch zooms",
         "Aggressive high-energy zooms",
-      ],
-    },
-    {
-      title: "Advanced (type in the box above)",
-      examples: [
-        `"skip the first 3 seconds"`,
-        `"fade in and out"`,
-        `"speed up 1.5x speed" / "slow motion"`,
-        `"boost volume" / "quieter audio"`,
-        `"9:16" / "4:5" / "1:1" aspect ratio`,
       ],
     },
   ];

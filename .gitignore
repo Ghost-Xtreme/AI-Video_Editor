@@ -1,4 +1,5 @@
 .venv312/
+.venv-kokoro/
 backend/.venv/
 backend/__pycache__/
 __pycache__/
@@ -8,6 +9,17 @@ dist/
 **/uploads/*
 **/outputs/*
 frontend-backup/
+frontend-backup-v3/
+backend-backup/
+backend-backup-v3/
 .DS_Store
 *.local
 *.log
+
+# Reference/template material, not project source
+/project/
+
+# Downloaded model weights and generated audio - fetched separately, not source
+backend/kokoro-v1.0.int8.onnx
+backend/voices-v1.0.bin
+backend/generated_audio/

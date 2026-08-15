@@ -2,7 +2,10 @@ import {
   MAX_AUDIO_FILE_SIZE,
   MAX_VIDEO_FILE_SIZE,
   SUPPORTED_AUDIO_EXTENSIONS,
+  SUPPORTED_IMAGE_EXTENSIONS,
   SUPPORTED_VIDEO_EXTENSIONS,
+  MAX_SOURCE_VIDEOS,
+  MAX_TIMELINE_ASSETS,
 } from "../config/editorConfig";
 
 function getExtension(filename) {
@@ -71,17 +74,67 @@ export function validateAudioFile(file) {
 }
 
 export function validateEditorFiles(video, voiceover) {
-  const videoResult = validateVideoFile(video);
+  const videos = Array.isArray(video) ? video : video ? [video] : [];
   const audioResult = validateAudioFile(voiceover);
   const errors = [];
 
-  if (!videoResult.valid) errors.push(videoResult.error);
+  if (!videos.length) {
+    errors.push("Select at least one source video.");
+  }
+  if (videos.length > MAX_SOURCE_VIDEOS) {
+    errors.push(`Select no more than ${MAX_SOURCE_VIDEOS} source videos.`);
+  }
+  for (const item of videos) {
+    const result = validateVideoFile(item);
+    if (!result.valid) errors.push(`${item?.name || "Video"}: ${result.error}`);
+  }
   if (!audioResult.valid) errors.push(audioResult.error);
 
   return {
     valid: errors.length === 0,
     errors,
   };
+}
+
+export function validateTimelineAsset(file) {
+  if (!file) return makeValidationResult(false, "Select an image or video.");
+  const extension = getExtension(file.name);
+  const supported = [
+    ...SUPPORTED_IMAGE_EXTENSIONS,
+    ...SUPPORTED_VIDEO_EXTENSIONS,
+  ];
+  if (!supported.includes(extension)) {
+    return makeValidationResult(
+      false,
+      `Unsupported timeline media. Use ${supported.join(", ")}.`
+    );
+  }
+  if (file.size === 0) return makeValidationResult(false, "The file is empty.");
+  if (file.size > MAX_VIDEO_FILE_SIZE) {
+    return makeValidationResult(false, "The file exceeds the 4 GB safety limit.");
+  }
+  return makeValidationResult(true);
+}
+
+export function validateTimelineAssets(files) {
+  const items = Array.from(files || []);
+  if (items.length > MAX_TIMELINE_ASSETS) {
+    return makeValidationResult(
+      false,
+      `A project can contain at most ${MAX_TIMELINE_ASSETS} timeline assets.`
+    );
+  }
+  for (const file of items) {
+    const result = validateTimelineAsset(file);
+    if (!result.valid) return result;
+  }
+  return makeValidationResult(true);
+}
+
+export function acceptTimelineAssetString() {
+  return [...SUPPORTED_IMAGE_EXTENSIONS, ...SUPPORTED_VIDEO_EXTENSIONS]
+    .map((extension) => `.${extension}`)
+    .join(",");
 }
 
 export function acceptStringForType(type) {

@@ -1,4 +1,4 @@
-# AI Video Editor — Professional Frontend
+# AYNX Video Editing AI — Frontend
 
 A complete React and Vite interface for the local FastAPI AI video editor. The first screen asks whether the project is a vertical Short or a landscape long video, then provides a guided four-step editing workspace.
 
@@ -7,6 +7,12 @@ A complete React and Vite interface for the local FastAPI AI video editor. The f
 - Short vertical video workspace (9:16, 1080 × 1920)
 - Long landscape video workspace (16:9, 1920 × 1080)
 - Drag-and-drop source video and voiceover upload
+- Upload, order, and automatically concatenate one to twenty source videos
+- Upload up to twenty timed images or silent overlay videos
+- Source-sequence player with a precise global playhead
+- One-click “Use current time” placement for every visual asset
+- Per-asset duration, position, width, opacity, and AI instruction
+- Automatic asset retiming after silence removal and jump cuts
 - Browser-side file validation and media metadata
 - Preset search, categories and detailed editing presets
 - Caption color, size, position, capitalization and grouping controls
@@ -23,9 +29,9 @@ A complete React and Vite interface for the local FastAPI AI video editor. The f
 ## Requirements
 
 - Node.js and npm
-- The AI Video Editor FastAPI backend running at `http://127.0.0.1:8000`
+- The AYNX Video Editing AI FastAPI backend running at `http://127.0.0.1:8000`
 - A backend endpoint named `POST /render-with-captions`
-- The endpoint must accept multipart fields named `video`, `voiceover` and `command`
+- The endpoint must accept `videos`, `voiceover`, `command`, `timeline_assets`, and `timeline_plan`
 
 ## Install on Windows
 
@@ -100,6 +106,17 @@ export const API_URL = "http://127.0.0.1:8000";
 ```
 
 Change it only if the backend is running at another address.
+
+## Multiple clips and timed images
+
+1. In **Upload media**, choose one or more source videos.
+2. Use the arrow controls to set the order in which the clips are joined.
+3. Choose a preset and open **Timeline media** under Customize.
+4. Play or scrub a source clip. The player shows its global time across the whole sequence.
+5. Upload an image or extra overlay video.
+6. Click **Use current time** on that asset.
+7. Set its display duration, position, size, opacity, and optional AI instruction.
+8. Render normally. The structured timeline plan is sent with the creative command.
 
 ## Keyboard shortcuts
 

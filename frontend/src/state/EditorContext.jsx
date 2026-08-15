@@ -14,6 +14,13 @@ import {
 
 const EditorContext = createContext(null);
 
+function makeId(prefix) {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 export function EditorProvider({ children }) {
   const [state, dispatch] = useReducer(editorReducer, initialEditorState);
 
@@ -27,6 +34,9 @@ export function EditorProvider({ children }) {
       },
       returnToMode() {
         dispatch({ type: editorActionTypes.RETURN_TO_MODE });
+      },
+      enterVoiceoverStudio() {
+        dispatch({ type: editorActionTypes.ENTER_VOICEOVER_STUDIO });
       },
       setStep(step) {
         dispatch({ type: editorActionTypes.SET_STEP, step });
@@ -43,6 +53,44 @@ export function EditorProvider({ children }) {
           type: editorActionTypes.CLEAR_FILE,
           fileType,
         });
+      },
+      addVideos(files) {
+        dispatch({
+          type: editorActionTypes.ADD_VIDEOS,
+          files: Array.from(files || []),
+        });
+      },
+      removeVideo(index) {
+        dispatch({ type: editorActionTypes.REMOVE_VIDEO, index });
+      },
+      moveVideo(from, to) {
+        dispatch({ type: editorActionTypes.MOVE_VIDEO, from, to });
+      },
+      addTimelineAssets(files) {
+        const assets = Array.from(files || []).map((file) => ({
+          id: makeId("asset"),
+          file,
+          kind: file.type.startsWith("image/") ? "image" : "video",
+          start: 0,
+          duration: 3,
+          position: "center",
+          widthPercent: 45,
+          opacity: 1,
+          instruction: "",
+        }));
+        dispatch({ type: editorActionTypes.ADD_TIMELINE_ASSETS, assets });
+      },
+      updateTimelineAsset(id, patch) {
+        dispatch({ type: editorActionTypes.UPDATE_TIMELINE_ASSET, id, patch });
+      },
+      removeTimelineAsset(id) {
+        dispatch({ type: editorActionTypes.REMOVE_TIMELINE_ASSET, id });
+      },
+      setTimelinePlayhead(seconds) {
+        dispatch({ type: editorActionTypes.SET_TIMELINE_PLAYHEAD, seconds });
+      },
+      setActiveClip(index) {
+        dispatch({ type: editorActionTypes.SET_ACTIVE_CLIP, index });
       },
       setCaptionSetting(key, value) {
         dispatch({
@@ -104,6 +152,45 @@ export function EditorProvider({ children }) {
           value,
         });
       },
+      addAssistantMessage(message) {
+        dispatch({
+          type: editorActionTypes.ADD_ASSISTANT_MESSAGE,
+          message,
+        });
+      },
+      clearAssistantChat() {
+        dispatch({ type: editorActionTypes.CLEAR_ASSISTANT_CHAT });
+      },
+      applyAssistantSettingsPatch(patch) {
+        dispatch({
+          type: editorActionTypes.APPLY_ASSISTANT_SETTINGS_PATCH,
+          patch,
+        });
+      },
+      setReferenceUploading() {
+        dispatch({ type: editorActionTypes.SET_REFERENCE_UPLOADING });
+      },
+      setReferenceEntry({ id, filename, status, profile }) {
+        dispatch({
+          type: editorActionTypes.SET_REFERENCE_ENTRY,
+          id,
+          filename,
+          status,
+          profile,
+        });
+      },
+      setReferenceStatus(status, error) {
+        dispatch({ type: editorActionTypes.SET_REFERENCE_STATUS, status, error });
+      },
+      setReferenceInfluence(value) {
+        dispatch({ type: editorActionTypes.SET_REFERENCE_INFLUENCE, value });
+      },
+      setReferenceCharacteristic(key, value) {
+        dispatch({ type: editorActionTypes.SET_REFERENCE_CHARACTERISTIC, key, value });
+      },
+      clearReference() {
+        dispatch({ type: editorActionTypes.CLEAR_REFERENCE });
+      },
       startRender(command) {
         dispatch({
           type: editorActionTypes.START_RENDER,
@@ -113,12 +200,6 @@ export function EditorProvider({ children }) {
       },
       tickRender() {
         dispatch({ type: editorActionTypes.TICK_RENDER });
-      },
-      updateRenderProgress(payload) {
-        dispatch({
-          type: editorActionTypes.UPDATE_RENDER_PROGRESS,
-          ...payload,
-        });
       },
       completeRender(payload) {
         dispatch({

@@ -1,5 +1,6 @@
 import { VIDEO_MODES } from "../../config/editorConfig";
 import { useMediaMetadata } from "../../hooks/useMediaMetadata";
+import { useVideoSequenceMetadata } from "../../hooks/useVideoSequenceMetadata";
 import { useEditor } from "../../state/EditorContext";
 import {
   validateAudioFile,
@@ -10,13 +11,15 @@ import Button from "../common/Button";
 import Icon from "../common/Icon";
 import FileDropzone from "./FileDropzone";
 import MediaFileCard from "./MediaFileCard";
+import ReferenceVideoPanel from "./ReferenceVideoPanel";
 
 export default function UploadStep() {
   const { state, actions } = useEditor();
   const mode = VIDEO_MODES[state.mode];
-  const metadata = useMediaMetadata(state.files.video, state.files.voiceover);
+  const sequence = useVideoSequenceMetadata(state.files.videos);
+  const metadata = useMediaMetadata(state.files.videos[0], state.files.voiceover);
   const comparison = compareMediaDurations(
-    metadata.videoMetadata?.duration,
+    sequence.totalDuration,
     metadata.audioMetadata?.duration
   );
 
@@ -36,7 +39,31 @@ export default function UploadStep() {
     actions.setFile(type, file);
   }
 
-  const ready = Boolean(state.files.video && state.files.voiceover);
+  function selectVideos(files) {
+    const selected = Array.from(files || []);
+    if (state.files.videos.length + selected.length > 20) {
+      actions.showToast({
+        type: "error",
+        title: "Too many videos",
+        message: "You can join up to 20 source clips in one project.",
+      });
+      return;
+    }
+    for (const file of selected) {
+      const validation = validateVideoFile(file);
+      if (!validation.valid) {
+        actions.showToast({
+          type: "error",
+          title: `Invalid video: ${file.name}`,
+          message: validation.error,
+        });
+        return;
+      }
+    }
+    actions.addVideos(selected);
+  }
+
+  const ready = Boolean(state.files.videos.length && state.files.voiceover);
 
   return (
     <div className="step-content upload-step">
@@ -61,9 +88,10 @@ export default function UploadStep() {
           type="video"
           title="Source video"
           description="Upload gameplay, a recording, tutorial footage or any video you want to edit."
-          file={state.files.video}
+          file={state.files.videos.length ? state.files.videos[0] : null}
           error={metadata.videoError}
-          onSelect={(file) => selectFile("video", file)}
+          multiple
+          onSelect={selectVideos}
         />
         <FileDropzone
           type="audio"
@@ -75,7 +103,9 @@ export default function UploadStep() {
         />
       </div>
 
-      {(state.files.video || state.files.voiceover) && (
+      <ReferenceVideoPanel />
+
+      {(state.files.videos.length > 0 || state.files.voiceover) && (
         <section className="selected-media-panel">
           <header>
             <div>
@@ -91,14 +121,36 @@ export default function UploadStep() {
             </span>
           </header>
 
-          <div className="selected-media-list">
-            <MediaFileCard
-              type="video"
-              file={state.files.video}
-              metadata={metadata.videoMetadata}
-              loading={metadata.loadingVideo}
-              onRemove={() => actions.clearFile("video")}
-            />
+          <div className="selected-media-list source-clip-list">
+            {state.files.videos.map((file, index) => {
+              const clip = sequence.clips[index];
+              return (
+                <div className="source-clip-row" key={`${file.name}-${file.lastModified}-${index}`}>
+                  <span className="source-clip-row__order">{index + 1}</span>
+                  <MediaFileCard
+                    type="video"
+                    file={file}
+                    metadata={clip?.metadata}
+                    loading={sequence.loading}
+                    onRemove={() => actions.removeVideo(index)}
+                  />
+                  <div className="source-clip-row__controls">
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      title="Move clip earlier"
+                      onClick={() => actions.moveVideo(index, index - 1)}
+                    >↑</button>
+                    <button
+                      type="button"
+                      disabled={index === state.files.videos.length - 1}
+                      title="Move clip later"
+                      onClick={() => actions.moveVideo(index, index + 1)}
+                    >↓</button>
+                  </div>
+                </div>
+              );
+            })}
             <MediaFileCard
               type="audio"
               file={state.files.voiceover}
@@ -107,6 +159,12 @@ export default function UploadStep() {
               onRemove={() => actions.clearFile("voiceover")}
             />
           </div>
+          {state.files.videos.length > 0 && (
+            <p className="source-sequence-summary">
+              <Icon name="film" size={16} />
+              {state.files.videos.length} source clip{state.files.videos.length === 1 ? "" : "s"} will be joined in this order · {Math.round(sequence.totalDuration)} seconds before cuts
+            </p>
+          )}
         </section>
       )}
 
@@ -116,7 +174,7 @@ export default function UploadStep() {
           <span>
             <strong>Best results</strong>
             <small>
-              Use a clear voiceover and a source video at least as long as the audio.
+              Use a clear voiceover. Your source clips are joined in the exact order shown above.
             </small>
           </span>
         </div>
@@ -143,8 +201,8 @@ export default function UploadStep() {
       <footer className="step-footer">
         <span>
           {ready
-            ? "Both files are ready. Choose an editing style next."
-            : "Select both required files to continue."}
+            ? `${state.files.videos.length} video clip${state.files.videos.length === 1 ? " is" : "s are"} ready. Choose an editing style next.`
+            : "Select at least one video and one voiceover to continue."}
         </span>
         <Button
           type="button"

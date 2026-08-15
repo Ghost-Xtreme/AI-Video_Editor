@@ -1,12 +1,27 @@
 import { useEditor } from "../../state/EditorContext";
 import Button from "../common/Button";
 import Icon from "../common/Icon";
+import AIAssistantChat from "./AIAssistantChat";
 import CaptionSettings from "./CaptionSettings";
 import CommandSettings from "./CommandSettings";
 import OutputSettings from "./OutputSettings";
 import PacingSettings from "./PacingSettings";
+import ReferenceStyleSettings from "./ReferenceStyleSettings";
+import TimelineMediaSettings from "./TimelineMediaSettings";
 
 const TABS = [
+  {
+    id: "assistant",
+    label: "AI chat",
+    description: "Ask Gemini to make changes for you",
+    icon: "sparkle",
+  },
+  {
+    id: "media",
+    label: "Timeline media",
+    description: "Images, clips and exact time",
+    icon: "film",
+  },
   {
     id: "captions",
     label: "Captions",
@@ -31,13 +46,22 @@ const TABS = [
     description: "Natural language command",
     icon: "command",
   },
+  {
+    id: "reference",
+    label: "Reference style",
+    description: "Match an uploaded example",
+    icon: "search",
+  },
 ];
 
 const PANELS = {
+  assistant: AIAssistantChat,
+  media: TimelineMediaSettings,
   captions: CaptionSettings,
   pacing: PacingSettings,
   output: OutputSettings,
   command: CommandSettings,
+  reference: ReferenceStyleSettings,
 };
 
 export default function CustomizeStep() {
