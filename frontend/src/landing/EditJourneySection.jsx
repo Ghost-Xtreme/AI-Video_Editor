@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -10,7 +10,7 @@ export default function EditJourneySection() {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const section = sectionRef.current;
     const stage = stageRef.current;
     if (!section || !stage) return undefined;
@@ -22,23 +22,27 @@ export default function EditJourneySection() {
     }
 
     const context = gsap.context(() => {
-      const clips = gsap.utils.toArray(".lp-journey__clip");
-      const timelineClips = gsap.utils.toArray(".lp-journey__timeline-clip");
-      const copy = gsap.utils.toArray(".lp-journey__copy");
+      const clips = gsap.utils.toArray(".lp-journey__clip", stage);
+      const timelineClips = gsap.utils.toArray(".lp-journey__timeline-clip", stage);
+      const copy = gsap.utils.toArray(".lp-journey__copy", stage);
+      const source = stage.querySelector(".lp-journey__source");
+      const timelineTrack = stage.querySelector(".lp-journey__timeline-track");
       const scan = stage.querySelector(".lp-journey__scan");
       const output = stage.querySelector(".lp-journey__output");
       const playhead = stage.querySelector(".lp-journey__playhead");
+      const rail = stage.querySelector(".lp-journey__rail span");
 
       gsap.set(copy.slice(1), { autoAlpha: 0, y: 28 });
       gsap.set(timelineClips, { scaleX: 0, transformOrigin: "left center" });
       gsap.set(output, { autoAlpha: 0, scale: 0.82, rotateY: -12 });
+      gsap.set(rail, { scaleX: 0, transformOrigin: "left center" });
 
       const motion = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
           trigger: section,
           start: "top top",
-          end: "bottom bottom",
+          end: () => `+=${Math.max(window.innerHeight * 2, section.offsetHeight - stage.offsetHeight)}`,
           scrub: 0.75,
           invalidateOnRefresh: true,
         },
@@ -54,7 +58,7 @@ export default function EditJourneySection() {
           stagger: 0.035,
           duration: 1,
         })
-        .to(scan, { xPercent: 540, duration: 0.7 }, 0.2)
+        .to(scan, { x: () => source.clientWidth * 1.2, duration: 0.7 }, 0.2)
         .to(copy[0], { autoAlpha: 0, y: -28, duration: 0.18 }, 0.72)
         .to(copy[1], { autoAlpha: 1, y: 0, duration: 0.2 }, 0.78)
         .to(clips, {
@@ -67,19 +71,25 @@ export default function EditJourneySection() {
           duration: 0.9,
         }, 1.05)
         .to(timelineClips, { scaleX: 1, stagger: 0.07, duration: 0.5 }, 1.28)
-        .to(playhead, { xPercent: 860, duration: 0.8 }, 1.42)
+        .to(playhead, { x: () => timelineTrack.clientWidth * 0.82, duration: 0.8 }, 1.42)
         .to(copy[1], { autoAlpha: 0, y: -28, duration: 0.18 }, 1.78)
         .to(copy[2], { autoAlpha: 1, y: 0, duration: 0.2 }, 1.84)
         .to(".lp-journey__assembly", { scale: 0.72, y: -38, autoAlpha: 0.18, duration: 0.65 }, 1.9)
         .to(output, { autoAlpha: 1, scale: 1, rotateY: 0, duration: 0.72 }, 1.98)
-        .to(".lp-journey__output-line", { scaleX: 1, stagger: 0.06, duration: 0.35 }, 2.2);
+        .to(".lp-journey__output-line", { scaleX: 1, stagger: 0.06, duration: 0.35 }, 2.2)
+        .to(rail, { scaleX: 1, duration: 2.55 }, 0);
     }, section);
 
-    return () => context.revert();
+    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    return () => {
+      window.cancelAnimationFrame(refreshFrame);
+      context.revert();
+    };
   }, []);
 
   return (
-    <section className="lp-journey" ref={sectionRef} aria-label="How AYNX builds an edit">
+    <section id="lp-journey" className="lp-journey" ref={sectionRef} aria-label="How AYNX builds an edit">
       <div className="lp-journey__sticky" ref={stageRef}>
         <div className="lp-journey__topline">
           <span>THE EDIT, VISUALIZED</span>

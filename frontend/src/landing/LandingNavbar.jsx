@@ -5,7 +5,7 @@ import MagneticButton from "./MagneticButton";
 const NAV_ITEMS = [
   ["HOME", "#lp-top"],
   ["CAPABILITIES", "#lp-capabilities"],
-  ["WALKTHROUGH", "#lp-showcase"],
+  ["WALKTHROUGH", "#lp-journey"],
   ["USE CASES", "#lp-use-cases"],
   ["PRICING", "#lp-pricing"],
   ["FAQ", "#lp-faq"],

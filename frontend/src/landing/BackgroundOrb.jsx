@@ -11,16 +11,32 @@ import { motion, useMotionValue, useSpring } from "framer-motion";
 export default function BackgroundOrb({ variant = "hero", className = "" }) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const springX = useSpring(x, { stiffness: 35, damping: 22, mass: 1.1 });
-  const springY = useSpring(y, { stiffness: 35, damping: 22, mass: 1.1 });
+  const springX = useSpring(x, { stiffness: 70, damping: 18, mass: 0.9 });
+  const springY = useSpring(y, { stiffness: 70, damping: 18, mass: 0.9 });
   const [interactive, setInteractive] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setInteractive(!coarse && !reduceMotion && variant === "hero");
-  }, [variant]);
+    const pointerQuery = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateInteraction = () => {
+      const enabled = pointerQuery.matches && !motionQuery.matches && variant === "hero";
+      setInteractive(enabled);
+      if (!enabled) {
+        x.set(0);
+        y.set(0);
+      }
+    };
+
+    updateInteraction();
+    pointerQuery.addEventListener("change", updateInteraction);
+    motionQuery.addEventListener("change", updateInteraction);
+
+    return () => {
+      pointerQuery.removeEventListener("change", updateInteraction);
+      motionQuery.removeEventListener("change", updateInteraction);
+    };
+  }, [variant, x, y]);
 
   useEffect(() => {
     if (!interactive) return undefined;
@@ -30,9 +46,8 @@ export default function BackgroundOrb({ variant = "hero", className = "" }) {
       const vh = window.innerHeight;
       const px = (event.clientX / vw - 0.5) * 2;
       const py = (event.clientY / vh - 0.5) * 2;
-      // Deliberately small - a physical object settling slightly, not chasing the cursor.
-      x.set(px * 7);
-      y.set(py * 6);
+      x.set(px * 18);
+      y.set(py * 14);
     }
 
     window.addEventListener("pointermove", handleMove);
@@ -43,7 +58,7 @@ export default function BackgroundOrb({ variant = "hero", className = "" }) {
   return (
     <motion.div
       ref={ref}
-      className={`lp-orb lp-orb--${variant} ${className}`}
+      className={`lp-orb lp-orb--${variant} ${interactive ? "is-interactive" : ""} ${className}`}
       style={{ x: springX, y: springY }}
       aria-hidden="true"
     >

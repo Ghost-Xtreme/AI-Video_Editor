@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./landing.css";
@@ -23,7 +23,7 @@ import { useRevealOnScroll } from "./useRevealOnScroll";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const LOADER_SESSION_KEY = "aynx-landing-loaded";
+const LOADER_SESSION_KEY = "aynx-landing-loaded-v2";
 
 export default function LandingPage({ onEnter }) {
   const [loading, setLoading] = useState(() => sessionStorage.getItem(LOADER_SESSION_KEY) !== "1");
@@ -55,13 +55,47 @@ export default function LandingPage({ onEnter }) {
       },
     });
 
-    return () => trigger.kill();
+    return () => {
+      trigger.kill();
+      heroWrap.style.removeProperty("--lp-hero-scale");
+      heroWrap.style.removeProperty("--lp-hero-fade");
+      heroWrap.style.removeProperty("--lp-hero-shift");
+    };
   }, [loading]);
 
-  function handleLoaderDone() {
+  useEffect(() => {
+    if (loading) return undefined;
+
+    let active = true;
+    const refresh = () => {
+      if (active) ScrollTrigger.refresh();
+    };
+    const refreshFrame = window.requestAnimationFrame(() => {
+      refresh();
+
+      const hashTarget = window.location.hash
+        ? document.getElementById(window.location.hash.slice(1))
+        : null;
+      if (hashTarget) {
+        hashTarget.scrollIntoView({ block: "start", behavior: "instant" });
+        ScrollTrigger.update();
+      }
+    });
+
+    document.fonts?.ready.then(refresh).catch(() => {});
+    window.addEventListener("load", refresh, { once: true });
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(refreshFrame);
+      window.removeEventListener("load", refresh);
+    };
+  }, [loading]);
+
+  const handleLoaderDone = useCallback(() => {
     sessionStorage.setItem(LOADER_SESSION_KEY, "1");
     setLoading(false);
-  }
+  }, []);
 
   function scrollToVoice() {
     document.getElementById("lp-voice")?.scrollIntoView({ behavior: "smooth" });

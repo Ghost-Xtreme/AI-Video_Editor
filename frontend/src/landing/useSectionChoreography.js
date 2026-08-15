@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -11,7 +11,7 @@ const CARD_SELECTORS = {
 };
 
 export function useSectionChoreography(sectionRef, presetName) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const section = sectionRef.current;
     const cardSelector = CARD_SELECTORS[presetName];
     if (!section || !cardSelector) return undefined;

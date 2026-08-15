@@ -19,6 +19,7 @@ export default function LoadingSequence({ onDone }) {
     const start = performance.now();
 
     let frame;
+    let doneTimer;
     function tick(now) {
       const elapsed = now - start;
       const pct = Math.min(100, Math.round((elapsed / totalMs) * 100));
@@ -29,11 +30,14 @@ export default function LoadingSequence({ onDone }) {
         frame = requestAnimationFrame(tick);
       } else {
         setLeaving(true);
-        window.setTimeout(onDone, 420);
+        doneTimer = window.setTimeout(onDone, 420);
       }
     }
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(doneTimer);
+    };
   }, [onDone]);
 
   return (
