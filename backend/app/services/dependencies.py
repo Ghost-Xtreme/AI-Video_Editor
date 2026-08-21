@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 import shutil
 import subprocess
+from functools import lru_cache
 
 from app.core.errors import DependencyError
-
 
 REQUIRED_BINARIES = ("ffmpeg", "ffprobe")
 

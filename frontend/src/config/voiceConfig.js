@@ -7,19 +7,6 @@ export const KOKORO_VOICES = [
   { id: "am_michael", label: "Michael" },
 ];
 
-export const TTS_STYLES = [
-  { id: "neutral", label: "Neutral" },
-  { id: "happy", label: "Happy" },
-  { id: "excited", label: "Excited" },
-  { id: "angry", label: "Angry" },
-  { id: "sad", label: "Sad" },
-  { id: "serious", label: "Serious" },
-  { id: "calm", label: "Calm" },
-  { id: "whisper", label: "Whisper" },
-  { id: "fearful", label: "Fearful" },
-  { id: "surprised", label: "Surprised" },
-];
-
 export const EMOTION_TAGS = [
   { id: "neutral", tag: "[neutral]", label: "Neutral" },
   { id: "emphasis", tag: "[emphasis]", label: "Emphasis" },
@@ -39,14 +26,6 @@ export const PAUSE_TAGS = [
   { id: "medium pause", tag: "[medium pause]", label: "Medium pause", ms: 1000 },
   { id: "long pause", tag: "[long pause]", label: "Long pause", ms: 2000 },
   { id: "very long pause", tag: "[very long pause]", label: "Very long pause", ms: 4000 },
-];
-
-export const PAUSE_OPTIONS = [
-  { id: 0, label: "No pause" },
-  { id: 400, label: "Short pause" },
-  { id: 1000, label: "Medium pause" },
-  { id: 2000, label: "Long pause" },
-  { id: 4000, label: "Very long pause" },
 ];
 
 export const SPEECH_LANGUAGES = [

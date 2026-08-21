@@ -1,4 +1,4 @@
-const KOKORO_URL = "http://127.0.0.1:8001";
+import { API_URL } from "../config/editorConfig";
 
 async function parseErrorMessage(response) {
   const fallback = `Voice generation failed (${response.status}).`;
@@ -15,18 +15,24 @@ async function parseErrorMessage(response) {
 }
 
 export async function checkKokoroHealth(signal) {
-  const response = await fetch(`${KOKORO_URL}/`, { signal });
+  const response = await fetch(`${API_URL}/voice/status`, { signal });
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response));
   }
-  return response.json();
+
+  const payload = await response.json();
+  if (!payload.available) {
+    const missing = payload.missing?.length ? ` Missing: ${payload.missing.join(", ")}.` : "";
+    throw new Error(`Local voice generation is unavailable.${missing}`);
+  }
+  return payload;
 }
 
 export async function synthesizeSpeech({ text, voice, speed, signal }) {
   let response;
 
   try {
-    response = await fetch(`${KOKORO_URL}/tts`, {
+    response = await fetch(`${API_URL}/voice/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, voice, speed }),
@@ -34,11 +40,11 @@ export async function synthesizeSpeech({ text, voice, speed, signal }) {
     });
   } catch (networkError) {
     if (networkError.name === "AbortError") throw networkError;
-    throw new Error("AYNX Voice service is offline. Start Kokoro on port 8001.");
+    throw new Error("AYNX Voice is offline. Start the backend on port 8000.");
   }
 
   if (!response.ok) {
-    throw new Error("Voice generation failed");
+    throw new Error(await parseErrorMessage(response));
   }
 
   return response.blob();

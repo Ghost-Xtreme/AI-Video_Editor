@@ -8,9 +8,9 @@ zooms.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
-from typing import Callable, Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 from app.core.security import normalize_command
 from app.domain import (

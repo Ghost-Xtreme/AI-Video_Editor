@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 from app.config import AppSettings
 from app.domain import SpeechInterval, TimelineOverlay, VideoMode, WordTiming, ZoomEvent
@@ -12,7 +12,6 @@ from app.editing.captions import AssCaptionBuilder
 from app.editing.profiles import profile_for_mode
 from app.rendering.ffmpeg import FfmpegRenderer
 from app.services.media_probe import MediaProbeService
-
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 

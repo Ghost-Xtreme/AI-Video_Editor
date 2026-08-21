@@ -886,16 +886,6 @@ export const PRESET_CATEGORIES = [
   "Minimal",
 ];
 
-export function getPresetsForMode(mode) {
-  return EDITING_PRESETS.filter((preset) => preset.mode === mode);
-}
-
-export function getRecommendedPresets(mode) {
-  return EDITING_PRESETS.filter(
-    (preset) => preset.mode === mode && preset.recommended
-  );
-}
-
 export function getPresetById(presetId) {
   return EDITING_PRESETS.find((preset) => preset.id === presetId) || null;
 }

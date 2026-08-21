@@ -87,10 +87,10 @@ def auth_providers(
 
 
 @router.get("/auth/me")
-def auth_me(user: User | None = Depends(get_current_user)) -> dict:
-    if not user:
-        raise UnauthorizedError()
-    return _user_payload(user)
+def auth_me(user: User | None = Depends(get_current_user)) -> dict | None:
+    # Session discovery is a normal boot-time probe, not an authorization
+    # failure. Protected routes still use require_user and return 401.
+    return _user_payload(user) if user else None
 
 
 @router.post("/auth/signup")

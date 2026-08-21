@@ -7,7 +7,6 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.api.dependencies import ServiceContainer, get_container
 
-
 router = APIRouter(tags=["Media"])
 
 

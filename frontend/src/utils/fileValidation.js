@@ -145,15 +145,3 @@ export function acceptStringForType(type) {
 
   return extensions.map((extension) => `.${extension}`).join(",");
 }
-
-export function isLikelyVideo(file) {
-  if (!file) return false;
-  return file.type.startsWith("video/") ||
-    SUPPORTED_VIDEO_EXTENSIONS.includes(getExtension(file.name));
-}
-
-export function isLikelyAudio(file) {
-  if (!file) return false;
-  return file.type.startsWith("audio/") ||
-    SUPPORTED_AUDIO_EXTENSIONS.includes(getExtension(file.name));
-}

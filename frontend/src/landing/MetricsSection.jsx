@@ -13,29 +13,47 @@ function AnimatedCount({ value, suffix = "" }) {
     const el = ref.current;
     if (!el) return undefined;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.textContent = `${value}${suffix}`;
-      return undefined;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let trigger;
+    let tween;
+
+    function install() {
+      trigger?.kill();
+      tween?.kill();
+      trigger = undefined;
+      tween = undefined;
+
+      if (motionQuery.matches) {
+        el.textContent = `${value}${suffix}`;
+        return;
+      }
+
+      const proxy = { count: 0 };
+      el.textContent = `0${suffix}`;
+      trigger = ScrollTrigger.create({
+        trigger: el,
+        start: "top 90%",
+        once: true,
+        onEnter: () => {
+          tween = gsap.to(proxy, {
+            count: value,
+            duration: 1.4,
+            ease: "power2.out",
+            onUpdate: () => {
+              el.textContent = `${Math.round(proxy.count)}${suffix}`;
+            },
+          });
+        },
+      });
     }
 
-    const proxy = { count: 0 };
-    const trigger = ScrollTrigger.create({
-      trigger: el,
-      start: "top 90%",
-      once: true,
-      onEnter: () => {
-        gsap.to(proxy, {
-          count: value,
-          duration: 1.4,
-          ease: "power2.out",
-          onUpdate: () => {
-            el.textContent = `${Math.round(proxy.count)}${suffix}`;
-          },
-        });
-      },
-    });
-
-    return () => trigger.kill();
+    install();
+    motionQuery.addEventListener("change", install);
+    return () => {
+      motionQuery.removeEventListener("change", install);
+      trigger?.kill();
+      tween?.kill();
+    };
   }, [value, suffix]);
 
   return <strong ref={ref}>0{suffix}</strong>;

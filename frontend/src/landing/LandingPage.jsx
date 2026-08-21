@@ -28,7 +28,6 @@ const LOADER_SESSION_KEY = "aynx-landing-loaded-v2";
 export default function LandingPage({ onEnter }) {
   const [loading, setLoading] = useState(() => sessionStorage.getItem(LOADER_SESSION_KEY) !== "1");
   const containerRef = useRef(null);
-  const heroWrapRef = useRef(null);
 
   useRevealOnScroll(containerRef, [loading]);
 
@@ -36,32 +35,6 @@ export default function LandingPage({ onEnter }) {
     document.body.classList.add("lp-body");
     return () => document.body.classList.remove("lp-body");
   }, []);
-
-  useEffect(() => {
-    if (loading) return undefined;
-    const heroWrap = heroWrapRef.current;
-    if (!heroWrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-
-    const trigger = ScrollTrigger.create({
-      trigger: heroWrap,
-      start: "top top",
-      end: "bottom top",
-      scrub: 0.6,
-      onUpdate: (self) => {
-        const p = self.progress;
-        heroWrap.style.setProperty("--lp-hero-scale", (1 - p * 0.12).toFixed(3));
-        heroWrap.style.setProperty("--lp-hero-fade", (1 - p).toFixed(3));
-        heroWrap.style.setProperty("--lp-hero-shift", `${p * -60}px`);
-      },
-    });
-
-    return () => {
-      trigger.kill();
-      heroWrap.style.removeProperty("--lp-hero-scale");
-      heroWrap.style.removeProperty("--lp-hero-fade");
-      heroWrap.style.removeProperty("--lp-hero-shift");
-    };
-  }, [loading]);
 
   useEffect(() => {
     if (loading) return undefined;
@@ -110,9 +83,7 @@ export default function LandingPage({ onEnter }) {
           <div className="lp-noise" aria-hidden="true" />
           <LandingNavbar onEnter={onEnter} />
 
-          <div className="lp-hero-wrap" ref={heroWrapRef}>
-            <HeroSection onEnter={onEnter} onExperienceVoice={scrollToVoice} />
-          </div>
+          <HeroSection onEnter={onEnter} onExperienceVoice={scrollToVoice} />
 
           <EditJourneySection />
 

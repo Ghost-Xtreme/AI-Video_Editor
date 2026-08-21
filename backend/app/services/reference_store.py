@@ -10,7 +10,7 @@ same honesty tradeoff as the rest of the app.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 
@@ -40,7 +40,7 @@ class ReferenceRegistry:
             filename=filename,
             path=path,
             status="uploaded",
-            uploaded_at=datetime.now(timezone.utc).isoformat(),
+            uploaded_at=datetime.now(UTC).isoformat(),
         )
         with self._lock:
             self._entries[reference_id] = entry
@@ -61,7 +61,7 @@ class ReferenceRegistry:
             entry.profile = profile
             entry.status = "analyzed"
             entry.error = None
-            entry.analyzed_at = datetime.now(timezone.utc).isoformat()
+            entry.analyzed_at = datetime.now(UTC).isoformat()
 
     def delete(self, reference_id: str) -> None:
         with self._lock:

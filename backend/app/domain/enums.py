@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class StringEnum(str, Enum):
+class StringEnum(StrEnum):
     """String enum with a user-friendly string representation."""
 
     def __str__(self) -> str:
@@ -48,4 +48,3 @@ class OutputQuality(StringEnum):
     QUICK = "quick"
     STANDARD = "standard"
     HIGH = "high"
-

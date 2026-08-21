@@ -11,9 +11,8 @@ from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
 from app.api.dependencies import ServiceContainer, get_container
-from app.services.storage import JobWorkspace, cleanup_workspace
 from app.editing.overlays import parse_overlay_plan
-
+from app.services.storage import JobWorkspace, cleanup_workspace
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Rendering"])

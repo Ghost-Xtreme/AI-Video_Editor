@@ -11,6 +11,7 @@ from app.editing.command_parser import CommandParser
 from app.rendering.orchestrator import RenderOrchestrator
 from app.services.ai_assistant import AIAssistantService
 from app.services.auth_store import AuthStore
+from app.services.local_voice import LocalVoiceService
 from app.services.media_probe import MediaProbeService
 from app.services.oauth_registry import build_oauth
 from app.services.reference_analysis import ReferenceAnalysisService
@@ -30,6 +31,7 @@ class ServiceContainer:
     orchestrator: RenderOrchestrator
     assistant: AIAssistantService
     voice: VoiceSynthesisService
+    local_voice: LocalVoiceService
     auth: AuthStore
     oauth: OAuth
     reference_analysis: ReferenceAnalysisService
@@ -49,6 +51,7 @@ def build_container(config: AppSettings = settings) -> ServiceContainer:
     )
     assistant = AIAssistantService(config=config, probe=probe)
     voice = VoiceSynthesisService(config=config)
+    local_voice = LocalVoiceService(config=config)
     auth = AuthStore(config.auth_db_path)
     auth.init_schema()
     oauth = build_oauth(config)
@@ -63,6 +66,7 @@ def build_container(config: AppSettings = settings) -> ServiceContainer:
         orchestrator=orchestrator,
         assistant=assistant,
         voice=voice,
+        local_voice=local_voice,
         auth=auth,
         oauth=oauth,
         reference_analysis=reference_analysis,
@@ -75,4 +79,3 @@ container = build_container()
 
 def get_container() -> ServiceContainer:
     return container
-

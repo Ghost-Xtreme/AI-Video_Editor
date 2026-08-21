@@ -10,7 +10,6 @@ from app.core.errors import ValidationError
 from app.domain import TimelineOverlay
 from app.services.storage import ALLOWED_IMAGE_EXTENSIONS
 
-
 ALLOWED_POSITIONS = {
     "top-left",
     "top",

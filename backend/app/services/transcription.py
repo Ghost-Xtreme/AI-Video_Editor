@@ -10,7 +10,6 @@ from app.config import AppSettings
 from app.core.errors import NoSpeechError, TranscriptionError
 from app.domain import Transcript, TranscriptSegment, WordTiming
 
-
 logger = logging.getLogger(__name__)
 
 

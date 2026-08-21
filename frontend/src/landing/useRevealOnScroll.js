@@ -9,58 +9,71 @@ export function useRevealOnScroll(containerRef, deps = []) {
     const root = containerRef.current;
     if (!root) return undefined;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const context = gsap.context(() => {
-      const targets = gsap.utils.toArray(
-        "[data-reveal], [data-reveal-left], [data-reveal-right]",
-        root,
-      );
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let context;
+    let refreshFrame = 0;
 
-      if (reduceMotion) {
-        gsap.set(targets, { clearProps: "opacity,visibility,transform" });
-        return;
-      }
-
-      targets.forEach((element) => {
-        const fromX = element.hasAttribute("data-reveal-left")
-          ? -40
-          : element.hasAttribute("data-reveal-right")
-          ? 40
-          : 0;
-
-        gsap.fromTo(
-          element,
-          {
-            autoAlpha: 0,
-            y: fromX ? 0 : 30,
-            x: fromX,
-          },
-          {
-            autoAlpha: 1,
-            y: 0,
-            x: 0,
-            duration: 0.85,
-            ease: "power3.out",
-            clearProps: "opacity,visibility,transform",
-            scrollTrigger: {
-              trigger: element,
-              start: "top 88%",
-              toggleActions: "play none none none",
-              once: true,
-            },
-          },
+    function install() {
+      context?.revert();
+      window.cancelAnimationFrame(refreshFrame);
+      context = gsap.context(() => {
+        const targets = gsap.utils.toArray(
+          "[data-reveal], [data-reveal-left], [data-reveal-right]",
+          root,
         );
-      });
-    }, root);
 
-    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+        if (motionQuery.matches) {
+          gsap.set(targets, { clearProps: "opacity,visibility,transform" });
+          return;
+        }
+
+        targets.forEach((element) => {
+          const delayMs = Number.parseFloat(element.dataset.revealDelay || "0");
+          const delay = Number.isFinite(delayMs)
+            ? Math.min(Math.max(delayMs, 0), 600) / 1000
+            : 0;
+          const fromX = element.hasAttribute("data-reveal-left")
+            ? -40
+            : element.hasAttribute("data-reveal-right")
+              ? 40
+              : 0;
+
+          gsap.fromTo(
+            element,
+            {
+              autoAlpha: 0,
+              y: fromX ? 0 : 30,
+              x: fromX,
+            },
+            {
+              autoAlpha: 1,
+              y: 0,
+              x: 0,
+              duration: 0.85,
+              delay,
+              ease: "power3.out",
+              clearProps: "opacity,visibility,transform",
+              scrollTrigger: {
+                trigger: element,
+                start: "top 88%",
+                toggleActions: "play none none none",
+                once: true,
+              },
+            },
+          );
+        });
+      }, root);
+      refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    }
+
+    install();
+    motionQuery.addEventListener("change", install);
 
     return () => {
       window.cancelAnimationFrame(refreshFrame);
-      context.revert();
+      motionQuery.removeEventListener("change", install);
+      context?.revert();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
-
-export { gsap, ScrollTrigger };

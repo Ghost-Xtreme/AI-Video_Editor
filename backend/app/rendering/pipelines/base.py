@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 import logging
+from abc import ABC, abstractmethod
 
 from app.core.errors import NoSpeechError, RenderError
 from app.domain import VideoMode
@@ -13,7 +13,6 @@ from app.rendering.context import RenderContext
 from app.rendering.ffmpeg import FfmpegRenderer
 from app.services.media_probe import MediaProbeService
 from app.services.transcription import TranscriptionService
-
 
 logger = logging.getLogger(__name__)
 

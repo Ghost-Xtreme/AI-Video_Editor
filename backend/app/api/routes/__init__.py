@@ -6,6 +6,7 @@ from .information import router as information_router
 from .media import router as media_router
 from .reference import router as reference_router
 from .render import router as render_router
+from .voice import router as voice_router
 
 __all__ = [
     "assistant_router",
@@ -14,4 +15,5 @@ __all__ = [
     "media_router",
     "reference_router",
     "render_router",
+    "voice_router",
 ]

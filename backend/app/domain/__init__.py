@@ -9,16 +9,16 @@ from .enums import (
     ZoomIntensity,
 )
 from .models import (
-    CaptionSettings,
     CanvasSettings,
+    CaptionSettings,
     CutSettings,
     EditSettings,
     MediaInfo,
     OutputSettings,
     SpeechInterval,
+    TimelineOverlay,
     Transcript,
     TranscriptSegment,
-    TimelineOverlay,
     WordTiming,
     ZoomEvent,
     ZoomSettings,

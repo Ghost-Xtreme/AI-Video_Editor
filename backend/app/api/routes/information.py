@@ -10,7 +10,6 @@ from app.api.schemas import CommandParseResponse, CommandRequest, HealthResponse
 from app.editing.profiles import capabilities
 from app.services.dependencies import dependency_report
 
-
 router = APIRouter(tags=["Information"])
 
 

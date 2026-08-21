@@ -5,9 +5,9 @@ from __future__ import annotations
 from copy import deepcopy
 
 from app.domain import (
+    CanvasSettings,
     CaptionPosition,
     CaptionSettings,
-    CanvasSettings,
     CutIntensity,
     CutSettings,
     EditSettings,
@@ -18,7 +18,6 @@ from app.domain import (
     ZoomIntensity,
     ZoomSettings,
 )
-
 
 ASS_COLORS: dict[str, str] = {
     # ASS stores colors as BBGGRR.

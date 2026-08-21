@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
-from pathlib import Path
 import shutil
+from contextlib import suppress
+from dataclasses import dataclass, field
+from pathlib import Path
 from uuid import uuid4
 
 from app.config import AppSettings
 from app.core.errors import ValidationError
 from app.core.security import ensure_child_path, safe_extension, safe_stem
-
 
 logger = logging.getLogger(__name__)
 
@@ -130,10 +130,8 @@ class StorageService:
             destination.unlink(missing_ok=True)
             raise
         finally:
-            try:
+            with suppress(Exception):
                 await upload.close()
-            except Exception:
-                pass
 
         if total == 0:
             destination.unlink(missing_ok=True)
@@ -183,10 +181,8 @@ class StorageService:
             destination.unlink(missing_ok=True)
             raise
         finally:
-            try:
+            with suppress(Exception):
                 await upload.close()
-            except Exception:
-                pass
 
         if total == 0:
             destination.unlink(missing_ok=True)
@@ -228,10 +224,8 @@ class StorageService:
             destination.unlink(missing_ok=True)
             raise
         finally:
-            try:
+            with suppress(Exception):
                 await upload.close()
-            except Exception:
-                pass
 
         if total == 0:
             destination.unlink(missing_ok=True)

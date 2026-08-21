@@ -1,11 +1,3 @@
-export function createMediaObjectUrl(file) {
-  return file ? URL.createObjectURL(file) : "";
-}
-
-export function revokeMediaObjectUrl(url) {
-  if (url) URL.revokeObjectURL(url);
-}
-
 export function readVideoMetadata(file) {
   return new Promise((resolve, reject) => {
     if (!file) {

@@ -64,6 +64,16 @@ cd C:\Users\Admin\Desktop\AI-Video-Editor\backend
 ..\.venv312\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+The local Voiceover Studio also requires these model files inside `backend`:
+
+```text
+kokoro-v1.0.int8.onnx
+voices-v1.0.bin
+```
+
+They are intentionally excluded from Git because they are large. Keep your
+existing copies when replacing or updating the backend.
+
 9. Start the backend:
 
 ```powershell
@@ -95,6 +105,8 @@ The professional frontend requires these routes, all of which remain present:
 | `GET` | `/` | Backend information |
 | `GET` | `/health` | Frontend status indicator |
 | `GET` | `/command-examples` | Supported command samples |
+| `GET` | `/voice/status` | Local Kokoro availability |
+| `POST` | `/voice/tts` | Local Kokoro WAV generation |
 | `POST` | `/upload` | Optional direct media upload |
 | `POST` | `/transcribe` | Voiceover transcription |
 | `POST` | `/render-with-captions` | Main editor render route |

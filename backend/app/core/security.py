@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 from app.core.errors import ValidationError
-
 
 SAFE_NAME_PATTERN = re.compile(r"[^A-Za-z0-9._-]+")
 

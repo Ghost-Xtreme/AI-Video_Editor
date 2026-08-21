@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 import importlib
-from pathlib import Path
 import shutil
 import sys
-
+from pathlib import Path
 
 MODULES = (
     ("fastapi", "FastAPI"),
     ("uvicorn", "Uvicorn"),
     ("multipart", "python-multipart"),
     ("faster_whisper", "faster-whisper"),
+    ("kokoro_onnx", "kokoro-onnx"),
+    ("soundfile", "SoundFile"),
     ("pydantic", "Pydantic"),
 )
 
@@ -46,6 +47,14 @@ def main() -> int:
             all_ok = False
             print(f"{binary}: MISSING")
 
+    for filename in ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin"):
+        model_path = backend_root / filename
+        if model_path.is_file():
+            print(f"{filename}: OK")
+        else:
+            all_ok = False
+            print(f"{filename}: MISSING")
+
     print()
     if all_ok:
         print("Installation is ready.")
@@ -58,4 +67,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

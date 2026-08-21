@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 import math
+from dataclasses import replace
 
 from app.domain import (
     CutSettings,
     SpeechInterval,
+    TimelineOverlay,
     Transcript,
     TranscriptSegment,
     WordTiming,
     ZoomEvent,
     ZoomSettings,
-    TimelineOverlay,
 )
-
 
 EMPHASIS_WORDS = {
     "amazing",

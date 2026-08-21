@@ -44,27 +44,6 @@ export function formatDateTime(value) {
   }).format(date);
 }
 
-export function formatRelativeTime(value) {
-  const date = value instanceof Date ? value : new Date(value);
-  const difference = Date.now() - date.getTime();
-
-  if (!Number.isFinite(difference)) return "Unknown time";
-
-  const seconds = Math.floor(difference / 1000);
-
-  if (seconds < 10) return "Just now";
-  if (seconds < 60) return `${seconds} seconds ago`;
-
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-
-  const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-
 export function truncateMiddle(text, maximumLength = 34) {
   const value = String(text || "");
 
@@ -72,12 +51,6 @@ export function truncateMiddle(text, maximumLength = 34) {
 
   const sideLength = Math.floor((maximumLength - 3) / 2);
   return `${value.slice(0, sideLength)}...${value.slice(-sideLength)}`;
-}
-
-export function toTitleCase(value) {
-  return String(value || "")
-    .replace(/[-_]+/g, " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 export function makeJobName(mode, sourceName) {

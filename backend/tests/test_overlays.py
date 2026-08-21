@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from app.core.errors import ValidationError
 from app.editing.overlays import parse_overlay_plan

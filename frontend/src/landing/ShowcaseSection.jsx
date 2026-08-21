@@ -74,7 +74,7 @@ export default function ShowcaseSection() {
             className="lp-showcase__step"
             key={step.title}
             data-reveal
-            style={{ transitionDelay: `${index * 80}ms` }}
+            data-reveal-delay={index * 80}
           >
             <div className="lp-showcase__panel">
               <step.mock />

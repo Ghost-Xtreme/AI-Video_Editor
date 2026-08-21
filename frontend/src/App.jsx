@@ -1,17 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import AppHeader from "./components/layout/AppHeader";
-import EditorWorkspace from "./components/layout/EditorWorkspace";
-import ModeSelectionScreen from "./components/mode/ModeSelectionScreen";
-import VoiceoverStudio from "./components/voiceover/VoiceoverStudio";
 import HelpModal from "./components/overlays/HelpModal";
 import HistoryModal from "./components/overlays/HistoryModal";
 import Toast from "./components/common/Toast";
 import LandingPage from "./landing/LandingPage";
-import AuthPage from "./auth/AuthPage";
 import { getCurrentUser } from "./services/authApi";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useRenderController } from "./hooks/useRenderController";
 import { useEditor } from "./state/EditorContext";
+
+const AuthPage = lazy(() => import("./auth/AuthPage"));
+const EditorWorkspace = lazy(() => import("./components/layout/EditorWorkspace"));
+const ModeSelectionScreen = lazy(() => import("./components/mode/ModeSelectionScreen"));
+const VoiceoverStudio = lazy(() => import("./components/voiceover/VoiceoverStudio"));
+
+function ScreenFallback() {
+  return <div className="app-loading">Loading…</div>;
+}
 
 export default function App() {
   const { state, actions } = useEditor();
@@ -52,11 +57,15 @@ export default function App() {
   }
 
   if (authUser === null) {
-    return <div className="app-loading">Loading…</div>;
+    return <ScreenFallback />;
   }
 
   if (!authUser) {
-    return <AuthPage onAuthenticated={(user) => setAuthUser(user)} />;
+    return (
+      <Suspense fallback={<ScreenFallback />}>
+        <AuthPage onAuthenticated={(user) => setAuthUser(user)} />
+      </Suspense>
+    );
   }
 
   return (
@@ -67,13 +76,15 @@ export default function App() {
         onLoggedOut={() => setAuthUser(false)}
       />
 
-      {state.screen === "mode" ? (
-        <ModeSelectionScreen />
-      ) : state.screen === "voiceover-studio" ? (
-        <VoiceoverStudio />
-      ) : (
-        <EditorWorkspace onRender={renderController.start} onCancel={renderController.cancel} />
-      )}
+      <Suspense fallback={<ScreenFallback />}>
+        {state.screen === "mode" ? (
+          <ModeSelectionScreen />
+        ) : state.screen === "voiceover-studio" ? (
+          <VoiceoverStudio />
+        ) : (
+          <EditorWorkspace onRender={renderController.start} onCancel={renderController.cancel} />
+        )}
+      </Suspense>
 
       <HistoryModal />
       <HelpModal />

@@ -5,44 +5,6 @@ const PAUSE_TAG_MAP = Object.fromEntries(PAUSE_TAGS.map((item) => [item.id, item
 
 export const TAG_PATTERN = /\[([a-zA-Z ]+)\]/g;
 
-function normalizeWhitespace(text) {
-  return text.replace(/\s+/g, " ").trim();
-}
-
-export function parseScriptToSegments(script) {
-  const segments = [];
-  let currentStyle = "neutral";
-  let lastIndex = 0;
-  let match;
-
-  const pattern = new RegExp(TAG_PATTERN.source, "g");
-
-  function pushText(text) {
-    const trimmed = normalizeWhitespace(text);
-    if (!trimmed) return;
-    segments.push({ text: trimmed, style: currentStyle, pauseAfterMs: 0 });
-  }
-
-  while ((match = pattern.exec(script)) !== null) {
-    pushText(script.slice(lastIndex, match.index));
-
-    const key = match[1].trim().toLowerCase();
-
-    if (STYLE_TAG_MAP[key]) {
-      currentStyle = STYLE_TAG_MAP[key];
-    } else if (PAUSE_TAG_MAP[key] !== undefined && segments.length) {
-      const last = segments[segments.length - 1];
-      last.pauseAfterMs = Math.max(last.pauseAfterMs, PAUSE_TAG_MAP[key]);
-    }
-
-    lastIndex = pattern.lastIndex;
-  }
-
-  pushText(script.slice(lastIndex));
-
-  return segments;
-}
-
 const PAUSE_PUNCTUATION = {
   pause: ",",
   "medium pause": "...",

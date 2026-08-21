@@ -107,6 +107,26 @@ class AIAssistantNotConfiguredError(EditorError):
         )
 
 
+class LocalVoiceUnavailableError(EditorError):
+    def __init__(self, message: str, details: Any = None):
+        super().__init__(
+            message=message,
+            status_code=503,
+            code="local_voice_unavailable",
+            details=details,
+        )
+
+
+class LocalVoiceSynthesisError(EditorError):
+    def __init__(self, message: str, details: Any = None):
+        super().__init__(
+            message=message,
+            status_code=500,
+            code="local_voice_synthesis_failed",
+            details=details,
+        )
+
+
 class UnauthorizedError(EditorError):
     def __init__(self, message: str = "You need to sign in to do that."):
         super().__init__(
@@ -135,4 +155,3 @@ class NotFoundError(EditorError):
             status_code=404,
             code="not_found",
         )
-

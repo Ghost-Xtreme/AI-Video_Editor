@@ -10,8 +10,8 @@ from app.domain import (
     EditSettings,
     MediaInfo,
     SpeechInterval,
-    Transcript,
     TimelineOverlay,
+    Transcript,
     ZoomEvent,
 )
 from app.services.storage import JobWorkspace

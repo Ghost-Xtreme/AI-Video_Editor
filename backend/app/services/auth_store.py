@@ -8,7 +8,7 @@ import secrets
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 SESSION_LIFETIME_DAYS = 30
@@ -145,7 +145,7 @@ class AuthStore:
         if self.get_user_by_email(email):
             raise AuthError("An account with this email already exists.")
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         with self._session() as db:
             cursor = db.execute(
                 "INSERT INTO users (email, password_hash, display_name, avatar_url, created_at) "
@@ -197,7 +197,7 @@ class AuthStore:
                     "SELECT * FROM users WHERE email = ?", (email.lower(),)
                 ).fetchone()
 
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(UTC).isoformat()
 
             if existing_by_email:
                 user_id = existing_by_email["id"]
@@ -220,7 +220,7 @@ class AuthStore:
 
     def create_session(self, user_id: int) -> str:
         token = secrets.token_urlsafe(32)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires = now + timedelta(days=SESSION_LIFETIME_DAYS)
 
         with self._session() as db:
@@ -246,7 +246,7 @@ class AuthStore:
 
         if not row:
             return None
-        if datetime.fromisoformat(row["expires_at"]) < datetime.now(timezone.utc):
+        if datetime.fromisoformat(row["expires_at"]) < datetime.now(UTC):
             self.delete_session(token)
             return None
 

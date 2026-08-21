@@ -1,8 +1,4 @@
 import { useLayoutEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const CLIPS = ["RAW 01", "VOICE", "RAW 02", "B-ROLL"];
 
@@ -15,76 +11,186 @@ export default function EditJourneySection() {
     const stage = stageRef.current;
     if (!section || !stage) return undefined;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      section.dataset.phase = "3";
-      return undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finePointer = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
+    const source = stage.querySelector(".lp-journey__source");
+    const geometry = { top: 0, span: 1 };
+    const state = { progress: 0, target: 0, pointerX: 0, pointerY: 0, x: 0, y: 0 };
+    let rafId = 0;
+    let resizeTimer = 0;
+    let lastTime = 0;
+    let active = true;
+
+    const clamp = (value) => Math.max(0, Math.min(1, value));
+    const ease = (value) => {
+      const t = clamp(value);
+      return t * t * (3 - 2 * t);
+    };
+    const windowed = (value, start, end) => ease((value - start) / (end - start));
+    const approach = (current, target, halfLife, dt) => target + (current - target) * 2 ** (-dt / halfLife);
+
+    function measure() {
+      const rect = section.getBoundingClientRect();
+      geometry.top = rect.top + window.scrollY;
+      geometry.span = Math.max(1, section.offsetHeight - window.innerHeight);
     }
 
-    const context = gsap.context(() => {
-      const clips = gsap.utils.toArray(".lp-journey__clip", stage);
-      const timelineClips = gsap.utils.toArray(".lp-journey__timeline-clip", stage);
-      const copy = gsap.utils.toArray(".lp-journey__copy", stage);
-      const source = stage.querySelector(".lp-journey__source");
-      const timelineTrack = stage.querySelector(".lp-journey__timeline-track");
-      const scan = stage.querySelector(".lp-journey__scan");
-      const output = stage.querySelector(".lp-journey__output");
-      const playhead = stage.querySelector(".lp-journey__playhead");
-      const rail = stage.querySelector(".lp-journey__rail span");
+    function read() {
+      state.target = clamp(((window.scrollY || 0) - geometry.top) / geometry.span);
+    }
 
-      gsap.set(copy.slice(1), { autoAlpha: 0, y: 28 });
-      gsap.set(timelineClips, { scaleX: 0, transformOrigin: "left center" });
-      gsap.set(output, { autoAlpha: 0, scale: 0.82, rotateY: -12 });
-      gsap.set(rail, { scaleX: 0, transformOrigin: "left center" });
+    function paint() {
+      const p = state.progress;
+      const assemble = windowed(p, 0.03, 0.27);
+      const intelligence = windowed(p, 0.26, 0.56);
+      const timeline = windowed(p, 0.48, 0.76);
+      const finalCut = windowed(p, 0.72, 0.94);
+      const pointerDepth = finePointer.matches && !reducedMotion.matches ? 1 - intelligence * 0.8 : 0;
+      const sourceWidth = source?.clientWidth || Math.min(500, window.innerWidth * 0.38);
+      const sourceHeight = source?.clientHeight || 330;
+      const firstCopyExit = windowed(p, 0.22, 0.34);
+      const secondCopyEnter = windowed(p, 0.24, 0.36);
+      const secondCopyExit = windowed(p, 0.64, 0.76);
+      const thirdCopyEnter = windowed(p, 0.68, 0.8);
+      const firstCopyOpacity = 1 - firstCopyExit;
+      const secondCopyOpacity = secondCopyEnter * (1 - secondCopyExit);
+      const timelineOpacity = clamp(timeline * (1 - finalCut * 0.84));
+      const scanOpacity = clamp(intelligence * (1 - windowed(p, 0.44, 0.58)));
+      const cardTargets = [
+        [sourceWidth * 0.07, sourceHeight * 0.08, 70, -7],
+        [-sourceWidth * 0.07, sourceHeight * 0.06, 18, 7],
+        [sourceWidth * 0.06, -sourceHeight * 0.08, 38, -4],
+        [-sourceWidth * 0.06, -sourceHeight * 0.07, 86, 6],
+      ];
 
-      const motion = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: section,
-          start: "top top",
-          end: () => `+=${Math.max(window.innerHeight * 2, section.offsetHeight - stage.offsetHeight)}`,
-          scrub: 0.75,
-          invalidateOnRefresh: true,
-        },
+      stage.style.setProperty("--journey-progress", p.toFixed(3));
+      stage.style.setProperty("--journey-copy-one-opacity", firstCopyOpacity.toFixed(3));
+      stage.style.setProperty("--journey-copy-one-y", `${(-firstCopyExit * 28).toFixed(2)}px`);
+      stage.style.setProperty("--journey-copy-two-opacity", secondCopyOpacity.toFixed(3));
+      stage.style.setProperty("--journey-copy-two-y", `${((1 - secondCopyEnter) * 28 - secondCopyExit * 28).toFixed(2)}px`);
+      stage.style.setProperty("--journey-copy-three-opacity", thirdCopyEnter.toFixed(3));
+      stage.style.setProperty("--journey-copy-three-y", `${((1 - thirdCopyEnter) * 28).toFixed(2)}px`);
+      stage.style.setProperty("--journey-assembly-scale", (1 - finalCut * 0.28).toFixed(3));
+      stage.style.setProperty("--journey-assembly-opacity", (1 - finalCut).toFixed(3));
+      cardTargets.forEach(([x, y, z, rotate], index) => {
+        const card = index + 1;
+        stage.style.setProperty(`--journey-card-${card}-x`, `${(x * assemble).toFixed(2)}px`);
+        stage.style.setProperty(`--journey-card-${card}-y`, `${(y * assemble).toFixed(2)}px`);
+        stage.style.setProperty(`--journey-card-${card}-z`, `${(z * (1 - assemble)).toFixed(2)}px`);
+        stage.style.setProperty(`--journey-card-${card}-rotate`, `${(rotate * (1 - assemble)).toFixed(2)}deg`);
       });
+      stage.style.setProperty("--journey-scan-x", `${(intelligence * sourceWidth * 1.18).toFixed(2)}px`);
+      stage.style.setProperty("--journey-scan-opacity", scanOpacity.toFixed(3));
+      stage.style.setProperty("--journey-engine-opacity", clamp(intelligence * (1 - windowed(p, 0.52, 0.7))).toFixed(3));
+      stage.style.setProperty("--journey-engine-scale", (0.76 + intelligence * 0.24).toFixed(3));
+      stage.style.setProperty("--journey-timeline-opacity", timelineOpacity.toFixed(3));
+      stage.style.setProperty("--journey-timeline-scale", timeline.toFixed(3));
+      stage.style.setProperty("--journey-playhead-left", `${(9 + timeline * 73).toFixed(2)}%`);
+      stage.style.setProperty("--journey-output-opacity", finalCut.toFixed(3));
+      stage.style.setProperty("--journey-output-scale", (0.82 + finalCut * 0.18).toFixed(3));
+      stage.style.setProperty("--journey-output-rotate", `${((1 - finalCut) * -12).toFixed(2)}deg`);
+      stage.style.setProperty("--journey-pointer-x", `${(state.x * 10 * pointerDepth).toFixed(2)}px`);
+      stage.style.setProperty("--journey-pointer-y", `${(state.y * -7 * pointerDepth).toFixed(2)}px`);
+    }
 
-      motion
-        .to(clips, {
-          x: (index) => `${42 - index * 28}vw`,
-          y: (index) => 115 + (index % 2) * 68,
-          z: (index) => 110 - index * 28,
-          rotateX: -7,
-          rotateY: (index) => -9 + index * 5,
-          stagger: 0.035,
-          duration: 1,
-        })
-        .to(scan, { x: () => source.clientWidth * 1.2, duration: 0.7 }, 0.2)
-        .to(copy[0], { autoAlpha: 0, y: -28, duration: 0.18 }, 0.72)
-        .to(copy[1], { autoAlpha: 1, y: 0, duration: 0.2 }, 0.78)
-        .to(clips, {
-          x: (index) => `${index * 15 - 23}vw`,
-          y: 218,
-          z: 0,
-          rotateX: 0,
-          rotateY: 0,
-          scale: 0.78,
-          duration: 0.9,
-        }, 1.05)
-        .to(timelineClips, { scaleX: 1, stagger: 0.07, duration: 0.5 }, 1.28)
-        .to(playhead, { x: () => timelineTrack.clientWidth * 0.82, duration: 0.8 }, 1.42)
-        .to(copy[1], { autoAlpha: 0, y: -28, duration: 0.18 }, 1.78)
-        .to(copy[2], { autoAlpha: 1, y: 0, duration: 0.2 }, 1.84)
-        .to(".lp-journey__assembly", { scale: 0.72, y: -38, autoAlpha: 0.18, duration: 0.65 }, 1.9)
-        .to(output, { autoAlpha: 1, scale: 1, rotateY: 0, duration: 0.72 }, 1.98)
-        .to(".lp-journey__output-line", { scaleX: 1, stagger: 0.06, duration: 0.35 }, 2.2)
-        .to(rail, { scaleX: 1, duration: 2.55 }, 0);
-    }, section);
+    function frame(now) {
+      rafId = 0;
+      const dt = lastTime ? Math.min(48, now - lastTime) : 16.7;
+      lastTime = now;
+      state.progress = reducedMotion.matches ? 1 : approach(state.progress, state.target, 120, dt);
+      state.x = approach(state.x, state.pointerX, 150, dt);
+      state.y = approach(state.y, state.pointerY, 150, dt);
+      paint();
+      const scrollMoving = !reducedMotion.matches && Math.abs(state.target - state.progress) > 0.0005;
+      const pointerMoving = !reducedMotion.matches
+        && (Math.abs(state.pointerX - state.x) > 0.0005 || Math.abs(state.pointerY - state.y) > 0.0005);
+      if (scrollMoving || pointerMoving) {
+        rafId = window.requestAnimationFrame(frame);
+      } else {
+        lastTime = 0;
+      }
+    }
 
-    const refreshFrame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    function schedule() {
+      if (!rafId) rafId = window.requestAnimationFrame(frame);
+    }
+
+    function onScroll() {
+      if (reducedMotion.matches) return;
+      read();
+      schedule();
+    }
+    function onPointerMove(event) {
+      if (!finePointer.matches || reducedMotion.matches) return;
+      const bounds = stage.getBoundingClientRect();
+      state.pointerX = clamp(((event.clientX - bounds.left) / bounds.width)) * 2 - 1;
+      state.pointerY = clamp(((event.clientY - bounds.top) / bounds.height)) * 2 - 1;
+      schedule();
+    }
+    function onPointerLeave() {
+      state.pointerX = 0;
+      state.pointerY = 0;
+      schedule();
+    }
+    function onResize() {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => { measure(); read(); schedule(); }, 120);
+    }
+    function onMotionPreferenceChange() {
+      measure();
+      read();
+      state.pointerX = 0;
+      state.pointerY = 0;
+      state.x = 0;
+      state.y = 0;
+      state.progress = reducedMotion.matches ? 1 : state.target;
+      paint();
+      schedule();
+    }
+    function onPointerPreferenceChange() {
+      if (!finePointer.matches) {
+        state.pointerX = 0;
+        state.pointerY = 0;
+      }
+      schedule();
+    }
+    function onWindowLoad() {
+      measure();
+      read();
+      schedule();
+    }
+
+    measure();
+    read();
+    state.progress = reducedMotion.matches ? 1 : state.target;
+    paint();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("load", onWindowLoad, { once: true });
+    stage.addEventListener("pointermove", onPointerMove, { passive: true });
+    stage.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    reducedMotion.addEventListener("change", onMotionPreferenceChange);
+    finePointer.addEventListener("change", onPointerPreferenceChange);
+    schedule();
+
+    document.fonts?.ready.then(() => {
+      if (!active) return;
+      measure();
+      read();
+      schedule();
+    }).catch(() => {});
 
     return () => {
-      window.cancelAnimationFrame(refreshFrame);
-      context.revert();
+      active = false;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(resizeTimer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("load", onWindowLoad);
+      stage.removeEventListener("pointermove", onPointerMove);
+      stage.removeEventListener("pointerleave", onPointerLeave);
+      reducedMotion.removeEventListener("change", onMotionPreferenceChange);
+      finePointer.removeEventListener("change", onPointerPreferenceChange);
     };
   }, []);
 

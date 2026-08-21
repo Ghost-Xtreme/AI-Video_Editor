@@ -30,6 +30,7 @@ export default function VoiceoverStudio() {
   const [resultUrl, setResultUrl] = useState("");
 
   const previewAudioRef = useRef(null);
+  const previewUrlRef = useRef("");
   const abortRef = useRef(null);
   const textareaRef = useRef(null);
   const highlightRef = useRef(null);
@@ -47,10 +48,18 @@ export default function VoiceoverStudio() {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
-      if (resultUrl) URL.revokeObjectURL(resultUrl);
+      previewAudioRef.current?.pause();
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = "";
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!resultUrl) return undefined;
+    return () => URL.revokeObjectURL(resultUrl);
+  }, [resultUrl]);
 
   useEffect(() => {
     if (pendingCaretRef.current === null) return;
@@ -106,12 +115,34 @@ export default function VoiceoverStudio() {
         voice,
         speed,
       });
+      if (previewAudioRef.current) {
+        previewAudioRef.current.pause();
+        previewAudioRef.current.removeAttribute("src");
+      }
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = "";
+      }
       const url = URL.createObjectURL(blob);
+      previewUrlRef.current = url;
       if (previewAudioRef.current) {
         previewAudioRef.current.src = url;
+        const releasePreview = () => {
+          if (previewUrlRef.current !== url) return;
+          URL.revokeObjectURL(url);
+          previewUrlRef.current = "";
+          previewAudioRef.current?.removeAttribute("src");
+        };
+        previewAudioRef.current.onended = releasePreview;
+        previewAudioRef.current.onerror = releasePreview;
         await previewAudioRef.current.play();
       }
     } catch (previewError) {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = "";
+        previewAudioRef.current?.removeAttribute("src");
+      }
       setError(previewError.message || "Could not generate a preview.");
     } finally {
       setPreviewing(false);
@@ -127,7 +158,6 @@ export default function VoiceoverStudio() {
 
     setGenerating(true);
     setError("");
-    if (resultUrl) URL.revokeObjectURL(resultUrl);
     setResultBlob(null);
     setResultUrl("");
 
@@ -178,7 +208,7 @@ export default function VoiceoverStudio() {
       {disabled && (
         <div className="voiceover-studio__notice">
           <Icon name="warning" size={18} />
-          <p>AYNX Voice service is offline. Start Kokoro on port 8001.</p>
+          <p>AYNX Voice is unavailable. Start the backend on port 8000 and check the Kokoro model files.</p>
         </div>
       )}
 

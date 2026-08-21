@@ -131,7 +131,7 @@ export default function PricingSection({ onEnter }) {
             className={`lp-plan ${plan.badge ? "lp-plan--highlight" : ""}`}
             key={plan.id}
             data-reveal
-            style={{ transitionDelay: `${index * 60}ms` }}
+            data-reveal-delay={index * 60}
           >
             {plan.badge && (
               <span className="lp-plan__badge">

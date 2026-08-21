@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -19,11 +19,11 @@ from app.api.routes import (
     media_router,
     reference_router,
     render_router,
+    voice_router,
 )
 from app.config import settings
 from app.core.errors import EditorError
 from app.core.logging import configure_logging
-
 
 logger = logging.getLogger(__name__)
 
@@ -99,5 +99,5 @@ def create_app() -> FastAPI:
     application.include_router(assistant_router)
     application.include_router(auth_router)
     application.include_router(reference_router)
+    application.include_router(voice_router)
     return application
-
